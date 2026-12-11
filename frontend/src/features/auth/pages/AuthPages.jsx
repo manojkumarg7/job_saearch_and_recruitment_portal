@@ -18,6 +18,9 @@ export function AuthPage({
   const isLogin = mode === 'login',
     isRegister = mode === 'register';
   const demoMode = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true';
+  const candidatePreviewRegistration = import.meta.env.DEV && isRegister && role === ROLES.CANDIDATE && import.meta.env.VITE_CANDIDATE_PREVIEW !== 'false';
+  const recruiterPreviewRegistration = import.meta.env.DEV && isRegister && role === ROLES.RECRUITER && import.meta.env.VITE_RECRUITER_PREVIEW !== 'false';
+  const adminPreviewLogin = import.meta.env.DEV && isLogin && role === ROLES.ADMIN && import.meta.env.VITE_ADMIN_PREVIEW_EMAIL && import.meta.env.VITE_ADMIN_PREVIEW_PASSWORD;
   const roleOptions = isLogin ? [{
     name: ROLES.CANDIDATE,
     label: 'Candidate Login',
@@ -36,7 +39,7 @@ export function AuthPage({
     Icon: UserRound
   }, {
     name: ROLES.RECRUITER,
-    label: 'Recruiter',
+    label: 'HR Recruiter',
     Icon: BriefcaseBusiness
   }];
   async function submit(e) {
@@ -53,9 +56,15 @@ export function AuthPage({
     }
     setLoading(true);
     try {
-      if (demoMode) {
-        signIn(isRegister ? data.get('name') : 'Alex Morgan', role);
-        notify?.(`Development demo: signed in as ${role}.`);
+      if (adminPreviewLogin && data.get('email') === import.meta.env.VITE_ADMIN_PREVIEW_EMAIL && data.get('password') === import.meta.env.VITE_ADMIN_PREVIEW_PASSWORD) {
+        signIn('Artizent Admin', ROLES.ADMIN, data.get('email'));
+        notify?.('Signed in to the local Admin preview.');
+        nav(roleHome[ROLES.ADMIN]);
+        return;
+      }
+      if (demoMode || candidatePreviewRegistration || recruiterPreviewRegistration) {
+        signIn(isRegister ? data.get('name') : 'Alex Morgan', role, data.get('email'));
+        notify?.(candidatePreviewRegistration ? 'Candidate preview account created.' : recruiterPreviewRegistration ? 'Recruiter preview account created.' : `Development demo: signed in as ${role}.`);
         nav(roleHome[role]);
         return;
       }
@@ -89,7 +98,7 @@ export function AuthPage({
           setError('The server returned an unsupported account role.');
           return;
         }
-        signIn(account.name || account.fullName || data.get('name') || data.get('email'), roleName);
+        signIn(account.name || account.fullName || data.get('name') || data.get('email'), roleName, account.email || data.get('email'));
         notify?.(isRegister ? 'Your account is ready.' : 'Signed in successfully.');
         nav(roleHome[roleName]);
       } else {
@@ -137,7 +146,7 @@ export function AuthPage({
             <h2>{isLogin ? 'Welcome back' : isRegister ? 'Create your account' : 'Reset your password'}</h2>
             <p>{isLogin ? 'Sign in to find your next opportunity.' : isRegister ? 'Set up your profile and find work that fits.' : 'We’ll help you get back into your account.'}</p>
           </div>
-          {demoMode && <div className="demo-note">Development demo mode is enabled.</div>}
+          {(demoMode || candidatePreviewRegistration || recruiterPreviewRegistration || adminPreviewLogin) && <div className="demo-note">{candidatePreviewRegistration ? 'Candidate preview registration is enabled for local development.' : recruiterPreviewRegistration ? 'Recruiter preview registration is enabled for local development.' : adminPreviewLogin ? 'Local Admin preview credentials are enabled for development.' : 'Development demo mode is enabled.'}</div>}
           {(isLogin || isRegister) && <div className={`role-select ${isLogin ? 'login-role-select' : 'register-role-select'}`} role="group" aria-label={isLogin ? 'Choose account type' : 'Choose registration type'}>{roleOptions.map(item => <button key={item.name} className={role === item.name ? 'selected' : ''} onClick={() => setRole(item.name)} type="button" aria-pressed={role === item.name}><item.Icon className="role-icon" size={17} aria-hidden="true" /><span className="role-desktop-label">{item.label}</span><span className="role-mobile-label">{item.name}</span></button>)}</div>}
           <form onSubmit={submit} className="auth-form">
             {isRegister && <label>Full name<input name="name" autoComplete="name" placeholder="Alex Morgan" required /></label>}

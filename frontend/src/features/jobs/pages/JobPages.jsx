@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Bookmark, Building2, ChevronDown, ChevronRight, Filter, MoreHorizontal, Search, ShieldCheck, Sparkles } from 'lucide-react'
+import { Bookmark, Building2, ChevronDown, ChevronRight, Filter, Search, ShieldCheck, Sparkles } from 'lucide-react'
 import { jobs } from '../../../data/mockData'
 import { EmptyState } from '../../../components/common/EmptyState'
+import { candidatePortalJobs } from '../../candidate/services/candidatePortalStore'
+import { useCandidatePortal } from '../../candidate/hooks/useCandidatePortal'
 
 export function JobListing({
   notify
@@ -25,21 +27,23 @@ export function JobRow({
   return <article className="job-row"><div className={`company-mark ${job.color}`}>{job.mark}</div><div className="job-row-main"><div className="job-title-line"><Link to={`/jobs/${job.id}`}><h3>{job.title}</h3></Link>{job.featured && <span className="featured-pill">Featured</span>}</div><div className="job-company">{job.company}<span>·</span>{job.location}</div><div className="job-tags">{job.tags.map(t => <span key={t}>{t}</span>)}</div></div><div className="job-row-meta"><span>{job.salary}</span><small>{job.posted}</small></div><button className={`icon-button save-btn ${saved ? 'saved' : ''}`} onClick={onSave} aria-label="Save job"><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></button></article>;
 }
 
-export function JobDetails({
-  user,
-  notify
-}) {
+export function JobDetails({ notify }) {
   const {
     id
   } = useParams();
-  const job = jobs.find(j => j.id === id) || jobs[0];
-  return <div className="detail-page"><Link className="back-link" to="/jobs">← Back to jobs</Link><div className="detail-grid"><article className="detail-main"><div className="detail-company"><span className={`company-mark ${job.color}`}>{job.mark}</span><span><b>{job.company}</b><small>Technology · 200–500 employees</small></span><button className="icon-button"><MoreHorizontal size={20} /></button></div><div className="overline">DESIGN · FULL-TIME</div><h1>{job.title}</h1><div className="detail-meta"><span>{job.location}</span><i /><span>{job.salary}</span><i /><span>Posted {job.posted}</span></div><div className="job-tags">{job.tags.map(t => <span key={t}>{t}</span>)}</div><hr /><h2>About the role</h2><p>We’re looking for a thoughtful, curious designer to help shape the next generation of tools for creative teams. You’ll work closely with a tight-knit group of product designers, engineers, and researchers to turn complex ideas into simple, considered experiences.</p><h2>What you’ll do</h2><ul><li>Lead end-to-end design for meaningful product areas.</li><li>Collaborate closely with product and engineering partners.</li><li>Help shape our design system and raise the bar for craft.</li><li>Make space for user research and continuous learning.</li></ul><h2>What you’ll bring</h2><p>5+ years of product design experience, a strong portfolio, and a point of view on how software should feel. You bring clarity to ambiguity and make the people around you better.</p></article><aside className="detail-aside"><div className="aside-card apply-card"><h3>Ready to make a move?</h3><p>Make this your next chapter.</p><button className="button primary full" onClick={() => notify(user ? 'Demo only: application endpoint is not connected.' : 'Sign in or create an account to continue.')}>Apply for this role <ChevronRight size={15} /></button><button className="button outline full" onClick={() => notify('Job saved to your list.')}><Bookmark size={15} /> Save for later</button><small><ShieldCheck size={14} /> Your profile is only shared when you apply</small></div><div className="aside-card"><div className="overline">ABOUT THE COMPANY</div><h3>{job.company}</h3><p>We’re building software that makes work more human and helps ambitious teams do their best work.</p><a className="text-link" href="#company">Company website <ChevronRight size={14} /></a></div></aside></div></div>;
+  const portal = useCandidatePortal();
+  const job = candidatePortalJobs.find(j => j.id === id) || candidatePortalJobs[0];
+  const isSaved = portal.savedJobIds.includes(String(job.id));
+  const isApplied = portal.applications.some(item => item.jobId === String(job.id));
+  return <div className="detail-page"><Link className="back-link" to="/jobs">← Back to jobs</Link><div className="detail-grid"><article className="detail-main"><div className="detail-company"><span className={`company-mark ${job.color}`}>{job.mark}</span><span><b>{job.company}</b><small>{job.industry} · Growing team</small></span></div><div className="overline">{job.department.toUpperCase()} · {job.type.toUpperCase()}</div><h1>{job.title}</h1><div className="detail-meta"><span>{job.location}</span><i /><span>{job.experience}</span><i /><span>{job.salary}</span><i /><span>Posted {job.posted}</span></div><div className="job-tags">{job.tags.map(t => <span key={t}>{t}</span>)}</div><hr /><h2>About the role</h2><p>{job.description}</p><h2>Responsibilities</h2><ul>{job.responsibilities.map(item => <li key={item}>{item}</li>)}</ul><h2>What you’ll bring</h2><p>Relevant experience in {job.department.toLowerCase()}, a strong portfolio of your work, and a collaborative mindset. You bring clarity to complex problems and care about the impact of what you build.</p><h2>About {job.company}</h2><p>{job.company} is a {job.industry.toLowerCase()} company building tools for ambitious teams. Join a collaborative group that values curiosity, craft, and meaningful outcomes.</p></article><aside className="detail-aside"><div className="aside-card apply-card"><h3>Ready to make a move?</h3><p>Make this your next chapter.</p><button className="button primary full" disabled={isApplied} onClick={() => { if (!isApplied) { portal.applyToJob(job); notify?.(`Application saved for ${job.title}.`) } }}>{isApplied ? 'Application submitted' : 'Apply now'} <ChevronRight size={15} /></button><button className="button outline full" onClick={() => { portal.toggleSaved(job.id); notify?.(isSaved ? 'Job removed from saved jobs.' : 'Job saved to your list.') }}><Bookmark size={15} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save job'}</button><small><ShieldCheck size={14} /> Your profile is only shared when you apply</small></div><div className="aside-card"><div className="overline">ROLE DETAILS</div><h3>{job.workMode}</h3><p>{job.department} · {job.education}</p><p>{job.experience} experience · {job.salary}</p></div></aside></div></div>;
 }
 
 export function JobCard({
   job
 }) {
-  return <article className="rec-card"><div className="rec-top"><span className={`company-mark ${job.color}`}>{job.mark}</span><button className="icon-button"><Bookmark size={17} /></button></div><Link to={`/jobs/${job.id}`}><h3>{job.title}</h3></Link><div className="job-company">{job.company}<span>·</span>{job.location.split('·')[0]}</div><div className="rec-bottom"><span>{job.type}</span><b>{job.salary}</b></div></article>;
+  const portal = useCandidatePortal()
+  const saved = portal.savedJobIds.includes(String(job.id))
+  return <article className="rec-card"><div className="rec-top"><span className={`company-mark ${job.color}`}>{job.mark}</span><button className={`icon-button ${saved ? 'saved' : ''}`} onClick={() => portal.toggleSaved(job.id)} aria-label={saved ? 'Remove saved job' : 'Save job'}><Bookmark size={17} fill={saved ? 'currentColor' : 'none'} /></button></div><Link to={`/jobs/${job.id}`}><h3>{job.title}</h3></Link><div className="job-company">{job.company}<span>·</span>{job.location.split('·')[0]}</div><div className="rec-bottom"><span>{job.type}</span><b>{job.salary}</b></div></article>;
 }
 
 export function CreateJob({
