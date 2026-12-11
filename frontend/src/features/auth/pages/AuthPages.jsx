@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, Check, UserRound, Shield } from 'lucide-react'
 import { roleHome } from '../../../constants/routes'
 import { ROLES } from '../../../constants/roles'
-import { authService } from '../services/authService'
+import { authService, demoAuthService, isDemoAuthEnabled } from '../services/authService'
 
 export function AuthPage({
   mode,
@@ -17,10 +17,6 @@ export function AuthPage({
   const [loading, setLoading] = useState(false);
   const isLogin = mode === 'login',
     isRegister = mode === 'register';
-  const demoMode = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true';
-  const candidatePreviewRegistration = import.meta.env.DEV && isRegister && role === ROLES.CANDIDATE && import.meta.env.VITE_CANDIDATE_PREVIEW !== 'false';
-  const recruiterPreviewRegistration = import.meta.env.DEV && isRegister && role === ROLES.RECRUITER && import.meta.env.VITE_RECRUITER_PREVIEW !== 'false';
-  const adminPreviewLogin = import.meta.env.DEV && isLogin && role === ROLES.ADMIN && import.meta.env.VITE_ADMIN_PREVIEW_EMAIL && import.meta.env.VITE_ADMIN_PREVIEW_PASSWORD;
   const roleOptions = isLogin ? [{
     name: ROLES.CANDIDATE,
     label: 'Candidate Login',
@@ -56,23 +52,12 @@ export function AuthPage({
     }
     setLoading(true);
     try {
-      if (adminPreviewLogin && data.get('email') === import.meta.env.VITE_ADMIN_PREVIEW_EMAIL && data.get('password') === import.meta.env.VITE_ADMIN_PREVIEW_PASSWORD) {
-        signIn('Artizent Admin', ROLES.ADMIN, data.get('email'));
-        notify?.('Signed in to the local Admin preview.');
-        nav(roleHome[ROLES.ADMIN]);
-        return;
-      }
-      if (demoMode || candidatePreviewRegistration || recruiterPreviewRegistration) {
-        signIn(isRegister ? data.get('name') : 'Alex Morgan', role, data.get('email'));
-        notify?.(candidatePreviewRegistration ? 'Candidate preview account created.' : recruiterPreviewRegistration ? 'Recruiter preview account created.' : `Development demo: signed in as ${role}.`);
-        nav(roleHome[role]);
-        return;
-      }
-      const result = isLogin ? await authService.login({
+      const service = isDemoAuthEnabled ? demoAuthService : authService
+      const result = isLogin ? await service.login({
         email: data.get('email'),
         password: data.get('password'),
         requestedRole: role
-      }) : await authService.register({
+      }) : await service.register({
         name: data.get('name'),
         email: data.get('email'),
         phone: data.get('phone'),
@@ -98,7 +83,7 @@ export function AuthPage({
           setError('The server returned an unsupported account role.');
           return;
         }
-        signIn(account.name || account.fullName || data.get('name') || data.get('email'), roleName, account.email || data.get('email'));
+        signIn({ ...account, name: account.name || account.fullName || data.get('name') || data.get('email'), email: account.email || data.get('email'), role: actualRole });
         notify?.(isRegister ? 'Your account is ready.' : 'Signed in successfully.');
         nav(roleHome[roleName]);
       } else {
@@ -106,9 +91,9 @@ export function AuthPage({
         nav('/login');
       }
     } catch (requestError) {
-      const message = requestError?.response?.data?.message || requestError?.message || 'Please try again.';
+      const message = requestError?.userMessage || requestError?.response?.data?.message || requestError?.message || 'Please try again.';
       setError(message);
-      notify?.(isLogin ? 'Sign-in failed. Check your details and try again.' : 'Registration failed. Please try again.', 'error');
+      notify?.(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -146,7 +131,7 @@ export function AuthPage({
             <h2>{isLogin ? 'Welcome back' : isRegister ? 'Create your account' : 'Reset your password'}</h2>
             <p>{isLogin ? 'Sign in to find your next opportunity.' : isRegister ? 'Set up your profile and find work that fits.' : 'We’ll help you get back into your account.'}</p>
           </div>
-          {(demoMode || candidatePreviewRegistration || recruiterPreviewRegistration || adminPreviewLogin) && <div className="demo-note">{candidatePreviewRegistration ? 'Candidate preview registration is enabled for local development.' : recruiterPreviewRegistration ? 'Recruiter preview registration is enabled for local development.' : adminPreviewLogin ? 'Local Admin preview credentials are enabled for development.' : 'Development demo mode is enabled.'}</div>}
+          {(isLogin || isRegister) && isDemoAuthEnabled && <div className="demo-note demo-auth-notice">Temporary demo authentication is enabled. Demo accounts are kept in this tab only and are not production-secure.</div>}
           {(isLogin || isRegister) && <div className={`role-select ${isLogin ? 'login-role-select' : 'register-role-select'}`} role="group" aria-label={isLogin ? 'Choose account type' : 'Choose registration type'}>{roleOptions.map(item => <button key={item.name} className={role === item.name ? 'selected' : ''} onClick={() => setRole(item.name)} type="button" aria-pressed={role === item.name}><item.Icon className="role-icon" size={17} aria-hidden="true" /><span className="role-desktop-label">{item.label}</span><span className="role-mobile-label">{item.name}</span></button>)}</div>}
           <form onSubmit={submit} className="auth-form">
             {isRegister && <label>Full name<input name="name" autoComplete="name" placeholder="Alex Morgan" required /></label>}
@@ -170,9 +155,11 @@ export function AuthPage({
 
 export function Guard({
   user,
+  loading = false,
   role,
   children
 }) {
+  if (loading) return <main className="auth-page" aria-live="polite">Restoring your session…</main>;
   if (!user) return <NavigateLogin />;
   if (user.role !== role) return <Navigate to={roleHome[user.role] || '/'} replace />;
   return children;
