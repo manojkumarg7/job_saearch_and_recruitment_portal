@@ -144,7 +144,7 @@ export function AuthPage({
             {error && <div className="form-message" role="alert">{error}</div>}
             <button className="button primary full auth-submit" type="submit" disabled={loading}>{loading ? <><span className="auth-spinner" /> {isLogin ? 'Signing in…' : 'Creating account…'}</> : isLogin ? 'Sign In' : isRegister ? 'Create account' : 'Send reset link'}</button>
           </form>
-          <div className="auth-footer">{isLogin ? <>Don't have an account? <Link to="/register">Create one.</Link></> : isRegister ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>Remembered it? <Link to="/login">Back to sign in</Link></>}</div>
+          <div className="auth-footer">{isLogin ? <>Don't have an account? <Link to="/register">Create account</Link></> : isRegister ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>Remembered it? <Link to="/login">Back to sign in</Link></>}</div>
           <p className="auth-note">Your information stays private and secure</p>
         </div>
         <div className="auth-bottom">© 2025 Artizent, Inc. <span>·</span> <a href="#privacy">Privacy</a> <span>·</span> <a href="#terms">Terms</a></div>
