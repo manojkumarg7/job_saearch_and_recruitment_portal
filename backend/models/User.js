@@ -1,0 +1,48 @@
+import mongoose from 'mongoose'
+import bcrypt from 'bcryptjs'
+
+const candidateProfileSchema = new mongoose.Schema({
+  skills: { type: [String], default: [] },
+  experience: { type: Number, min: 0, default: 0 },
+  currentCompany: { type: String, trim: true, default: '' },
+  currentDesignation: { type: String, trim: true, default: '' },
+  currentCTC: { type: Number, min: 0 },
+  expectedCTC: { type: Number, min: 0 },
+  noticePeriod: { type: String, trim: true, default: '' },
+  location: { type: String, trim: true, default: '' },
+  preferredLocations: { type: [String], default: [] },
+  education: { type: String, trim: true, default: '' },
+  resume: { type: String, default: '' },
+  profileCompletion: { type: Number, min: 0, max: 100, default: 0 },
+}, { _id: false })
+
+const recruiterProfileSchema = new mongoose.Schema({
+  companyName: { type: String, trim: true, default: '' },
+  designation: { type: String, trim: true, default: '' },
+  companyWebsite: { type: String, trim: true, default: '' },
+  companyLocation: { type: String, trim: true, default: '' },
+  companyVerificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
+}, { _id: false })
+
+const userSchema = new mongoose.Schema({
+  fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
+  password: { type: String, required: true, select: false, minlength: 8 },
+  phone: { type: String, trim: true, maxlength: 32, default: '' },
+  role: { type: String, enum: ['candidate', 'recruiter', 'admin'], required: true, index: true },
+  isActive: { type: Boolean, default: true, index: true },
+  candidateProfile: { type: candidateProfileSchema, default: undefined },
+  recruiterProfile: { type: recruiterProfileSchema, default: undefined },
+}, { timestamps: true, versionKey: false })
+
+userSchema.index({ role: 1, 'candidateProfile.location': 1 })
+userSchema.index({ role: 1, 'candidateProfile.skills': 1 })
+userSchema.index({ role: 1, 'recruiterProfile.companyName': 1 })
+userSchema.pre('save', async function hashPassword() {
+  if (this.isModified('password')) this.password = await bcrypt.hash(this.password, 12)
+})
+userSchema.methods.comparePassword = function comparePassword(candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password)
+}
+
+export default mongoose.models.User || mongoose.model('User', userSchema)

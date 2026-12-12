@@ -175,3 +175,16 @@
 .candidate-nav,.mobile-filter-scroll{scrollbar-width:thin}
 .candidate-nav::-webkit-scrollbar,.mobile-filter-scroll::-webkit-scrollbar{display:block}
 input:focus-visible,textarea:focus-visible{outline:0!important;box-shadow:none!important}
+.logout-modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;background:rgba(28,27,41,.48);backdrop-filter:blur(3px);animation:logout-backdrop-in .16s ease-out}
+.logout-confirm-modal{width:min(100%,380px);padding:25px;border:1px solid #ecebf1;border-radius:16px;background:#fff;box-shadow:0 22px 70px rgba(24,22,45,.24);text-align:center;animation:logout-modal-in .2s ease-out}
+.logout-confirm-icon{width:42px;height:42px;margin:0 auto 13px;border-radius:12px;background:#f2f0ff;color:#6557c7;display:grid;place-items:center}
+.logout-confirm-modal h2{font:700 19px/1.25 Manrope,sans-serif;letter-spacing:-.35px;color:#2d2c38;margin:0 0 7px}
+.logout-confirm-modal p{font-size:12px;line-height:1.55;color:#85838e;margin:0}
+.logout-confirm-actions{display:flex;justify-content:center;gap:9px;margin-top:21px}
+.logout-confirm-actions .button{min-width:110px;height:38px;font-size:11px}
+@keyframes logout-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes logout-modal-in{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.detail-page .back-link{display:inline-flex;align-items:center;gap:9px;min-height:38px;margin:0 0 18px;padding:4px 14px 4px 5px;border:1px solid #e9e8ef;border-radius:999px;background:rgba(255,255,255,.86);color:#62616e;font-size:11px;font-weight:600;box-shadow:0 3px 12px rgba(38,35,66,.045);transition:background .16s,border-color .16s,color .16s,transform .16s,box-shadow .16s}
+.detail-page .back-link:hover{border-color:#d8d3f2;background:#fff;color:#5547bc;box-shadow:0 6px 18px rgba(45,39,86,.09);transform:translateX(-2px)}
+.back-link-icon{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#f1efff;color:#6254c2;transition:background .16s,color .16s}
+.detail-page .back-link:hover .back-link-icon{background:#e9e5ff;color:#4d3eae}

@@ -1,7 +1,6 @@
 import dotenv from 'dotenv'
 import mongoose from 'mongoose'
-import bcrypt from 'bcryptjs'
-import User from '../src/models/User.js'
+import User from '../models/User.js'
 
 dotenv.config()
 
@@ -18,17 +17,16 @@ if (ADMIN_PASSWORD.length < 12) {
 try {
   await mongoose.connect(MONGODB_URI)
   const email = ADMIN_EMAIL.trim().toLowerCase()
-  const existing = await User.findOne({ email }).select('+passwordHash')
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12)
+  const existing = await User.findOne({ email }).select('+password')
   if (existing) {
     if (existing.role !== 'admin') throw new Error('ADMIN_EMAIL already belongs to a non-admin account; refusing to change its role.')
-    existing.name = ADMIN_NAME
-    existing.passwordHash = passwordHash
-    existing.status = 'active'
+    existing.fullName = ADMIN_NAME
+    existing.password = ADMIN_PASSWORD
+    existing.isActive = true
     await existing.save()
     console.log(`Updated the configured admin account (${email}).`)
   } else {
-    await User.create({ name: ADMIN_NAME, email, passwordHash, role: 'admin' })
+    await User.create({ fullName: ADMIN_NAME, email, password: ADMIN_PASSWORD, role: 'admin' })
     console.log(`Created the admin account (${email}).`)
   }
 } catch (error) {
