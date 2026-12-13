@@ -65,6 +65,8 @@ export function RecruiterManageJobs({ notify }) {
   const [filter, setFilter] = useState('All')
   const [likesPanel, setLikesPanel] = useState(null)
   const [likesLoading, setLikesLoading] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const jobs = portal.jobs.filter(job => `${job.title} ${job.company} ${job.location}`.toLowerCase().includes(query.toLowerCase()) && (filter === 'All' || job.status === filter))
   const setStatus = async (job, status) => { try { await portal.saveJob({ ...job, status }); notify?.(`“${job.title}” is now ${status.toLowerCase()}.`) } catch (error) { notify?.(error.userMessage || 'Could not update this job.', 'error') } }
   const showLikes = async (job) => {
@@ -76,23 +78,47 @@ export function RecruiterManageJobs({ notify }) {
     } catch (error) { setLikesPanel({ job, candidates: [], error: error.userMessage || 'Could not load job engagement.' }) }
     finally { setLikesLoading(false) }
   }
-  const deleteJob = async (job) => {
-    const message = Number(job.applications || 0) > 0
-      ? `“${job.title}” has applications. Delete will close the job and preserve its application history. Continue?`
-      : `Delete “${job.title}”? This cannot be undone.`
-    if (!window.confirm(message)) return
+  useEffect(() => {
+    if (!pendingDelete) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !deleting) setPendingDelete(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [pendingDelete, deleting])
+  const deleteJob = async () => {
+    if (!pendingDelete || deleting) return
+    setDeleting(true)
     try {
-      const result = await portal.deleteJob(job)
+      const result = await portal.deleteJob(pendingDelete)
       notify?.(result.message || 'Job deleted.')
+      setPendingDelete(null)
     } catch (error) { notify?.(error.userMessage || 'Could not delete this job.', 'error') }
+    finally { setDeleting(false) }
   }
   return <>
     <div className="page-heading"><div><div className="overline">YOUR OPEN ROLES</div><h1>Manage jobs</h1><p>Review drafts, update postings and track applicants by role.</p></div><Link className="button primary" to="/recruiter/jobs/create"><Plus size={16} /> Post a job</Link></div>
     <div className="candidate-stats compact-stats recruiter-job-stats">{[['Active jobs', portal.jobs.filter(job => job.status === 'Active').length], ['Drafts', portal.jobs.filter(job => job.status === 'Draft').length], ['Applications', portal.applications.length], ['Total likes', portal.jobs.reduce((sum, job) => sum + (job.likeCount || 0), 0)], ['Closed', portal.jobs.filter(job => job.status === 'Closed').length]].map(([title, value]) => <div className="stat-card" key={title}><div className="stat-top"><span>{title}</span></div><strong>{value}</strong></div>)}</div>
     {likesPanel && <section className="panel recruiter-likes-panel"><div className="panel-heading"><div><h2>People who liked {likesPanel.job.title}</h2><p>Only candidate name and public profile details are shown.</p></div><button type="button" className="icon-button" onClick={() => setLikesPanel(null)} aria-label="Close engagement insights"><X size={17} /></button></div>{likesLoading ? <p role="status">Loading engagement…</p> : likesPanel.error ? <EmptyState title="Engagement unavailable" body={likesPanel.error} /> : likesPanel.candidates.length ? likesPanel.candidates.map(candidate => <article className="recruiter-like-candidate" key={candidate.id}><span className="person-avatar violet">{candidate.name.split(' ').map(part => part[0]).join('').slice(0, 2)}</span><div><b>{candidate.name}</b><small>{candidate.designation || 'Candidate'} · {candidate.experience} years · {candidate.location || 'Location not listed'}</small><div className="candidate-job-skills">{candidate.skills.map(skillName => <span key={skillName}>{skillName}</span>)}</div></div><time>{new Date(candidate.likedAt).toLocaleDateString()}</time></article>) : <EmptyState title="No likes yet" body="Candidate interest will appear here when someone likes this role." />}</section>}
     <section className="panel"><div className="panel-heading recruiter-table-heading"><div><h2>Job postings</h2><p>{portal.jobs.length} roles in your workspace.</p></div><div className="table-controls"><div className="table-search"><Search size={15} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search jobs" /></div><ModernSelect className="recruiter-select" value={filter} onChange={event => setFilter(event.target.value)}><option>All</option><option>Active</option><option>Draft</option><option>Closed</option></ModernSelect></div></div>
-      <div className="recruiter-job-list">{jobs.length ? jobs.map(job => <article className="recruiter-job-row" key={job.id}><span className="company-mark violet">{job.title[0]}</span><div className="recruiter-job-row-main"><b>{job.title}</b><small>{job.company} · {job.location} · {job.workMode}</small></div><span className="role-apps">{job.applications} applications</span><StatusBadge status={job.status} /><div className="recruiter-job-actions"><button className="button outline compact" onClick={() => showLikes(job)} aria-label={`View ${job.likeCount || 0} likes for ${job.title}`} title={`${job.likeCount || 0} likes`}><Heart size={14} /> {job.likeCount || 0}</button><Link className="button outline compact" to={`/recruiter/jobs/edit/${job.id}`}>Edit</Link>{job.status === 'Draft' ? <button className="button primary compact" onClick={() => setStatus(job, 'Active')}>Publish</button> : job.status === 'Active' ? <button className="button outline compact" onClick={() => setStatus(job, 'Closed')}>Close job</button> : <button className="button outline compact" onClick={() => setStatus(job, 'Active')}>Reopen</button>}<button className="button outline compact recruiter-delete-button" onClick={() => deleteJob(job)} aria-label={`Delete ${job.title}`} title="Delete job"><Trash2 size={15} /></button></div></article>) : <EmptyState title="No job postings found" body="Adjust your search or create a job posting." />}</div>
+      <div className="recruiter-job-list">{jobs.length ? jobs.map(job => <article className="recruiter-job-row" key={job.id}><span className="company-mark violet">{job.title[0]}</span><div className="recruiter-job-row-main"><b>{job.title}</b><small>{job.company} · {job.location} · {job.workMode}</small></div><span className="role-apps">{job.applications} applications</span><StatusBadge status={job.status} /><div className="recruiter-job-actions"><button className="button outline compact" onClick={() => showLikes(job)} aria-label={`View ${job.likeCount || 0} likes for ${job.title}`} title={`${job.likeCount || 0} likes`}><Heart size={14} /> {job.likeCount || 0}</button><Link className="button outline compact" to={`/recruiter/jobs/edit/${job.id}`}>Edit</Link>{job.status === 'Draft' ? <button className="button primary compact" onClick={() => setStatus(job, 'Active')}>Publish</button> : job.status === 'Active' ? <button className="button outline compact" onClick={() => setStatus(job, 'Closed')}>Close job</button> : <button className="button outline compact" onClick={() => setStatus(job, 'Active')}>Reopen</button>}<button className="button outline compact recruiter-delete-button" onClick={() => setPendingDelete(job)} aria-label={`Delete ${job.title}`} title="Delete job"><Trash2 size={15} /></button></div></article>) : <EmptyState title="No job postings found" body="Adjust your search or create a job posting." />}</div>
     </section>
+    {pendingDelete && <div className="recruiter-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setPendingDelete(null) }}>
+      <section className="panel recruiter-review-modal recruiter-job-delete-modal" role="dialog" aria-modal="true" aria-labelledby="recruiter-delete-title">
+        <button type="button" className="recruiter-modal-close" onClick={() => !deleting && setPendingDelete(null)} aria-label="Close delete confirmation"><X size={18} /></button>
+        <span className="recruiter-delete-modal-icon"><Trash2 size={18} /></span>
+        <h2 id="recruiter-delete-title">{Number(pendingDelete.applications || 0) > 0 ? 'Close this job?' : 'Delete this job?'}</h2>
+        <p>{Number(pendingDelete.applications || 0) > 0
+          ? `“${pendingDelete.title}” has applications. It will be closed so its application history is preserved.`
+          : `“${pendingDelete.title}” will be permanently deleted. This action cannot be undone.`}</p>
+        <div className="recruiter-review-actions">
+          <button type="button" className="button outline" onClick={() => setPendingDelete(null)} disabled={deleting}>Cancel</button>
+          <button type="button" className="button recruiter-job-delete-confirm" onClick={deleteJob} disabled={deleting}>
+            <Trash2 size={14} /> {deleting ? 'Processing…' : Number(pendingDelete.applications || 0) > 0 ? 'Close job' : 'Delete job'}
+          </button>
+        </div>
+      </section>
+    </div>}
   </>
 }
 
