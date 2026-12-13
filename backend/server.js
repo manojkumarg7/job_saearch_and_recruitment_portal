@@ -19,8 +19,9 @@ import notificationRoutes from './routes/notificationRoutes.js'
 dotenv.config()
 
 const app = express()
-const allowedOrigins = String(process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',').map((origin) => origin.trim()).filter(Boolean)
+const defaultClientOrigin = process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'
+const allowedOrigins = String(process.env.CLIENT_URL || defaultClientOrigin)
+  .split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean)
 
 app.use(cors({
   origin(origin, callback) {

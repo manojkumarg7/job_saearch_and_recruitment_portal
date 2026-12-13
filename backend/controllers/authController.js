@@ -3,17 +3,10 @@ import Recruiter from '../models/Recruiter.js'
 import Admin from '../models/Admin.js'
 import User from '../models/User.js'
 import generateToken from '../utils/generateToken.js'
+import { clearSessionCookieOptions, sessionCookieOptions } from '../utils/sessionCookieOptions.js'
 
 const roles = new Set(['candidate', 'recruiter'])
 const accountModels = { candidate: Candidate, recruiter: Recruiter, admin: Admin }
-const cookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-})
-const clearCookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
 const safeUser = (user) => ({
   id: String(user._id),
   name: user.fullName,
@@ -68,7 +61,7 @@ export async function register(req, res, next) {
       ...(normalizedRecruiterProfile ? { recruiterProfile: normalizedRecruiterProfile } : {}),
     })
     const token = generateToken(user._id, user.role)
-    res.cookie('artizent_session', token, cookieOptions())
+    res.cookie('artizent_session', token, sessionCookieOptions())
     return res.status(201).json({ user: safeUser(user) })
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ message: 'An account with this email already exists.' })
@@ -99,7 +92,7 @@ export async function login(req, res, next) {
     if (!(await user.comparePassword(password))) return res.status(401).json({ message: 'Incorrect email or password.' })
     if (!user.isActive) return res.status(403).json({ message: 'This account is inactive. Contact support.' })
     if (requestedRole !== user.role) return res.status(403).json({ message: `This account is registered as ${user.role}. Choose the matching login option.` })
-    res.cookie('artizent_session', generateToken(user._id, user.role), cookieOptions())
+    res.cookie('artizent_session', generateToken(user._id, user.role), sessionCookieOptions())
     return res.json({ user: safeUser(user) })
   } catch (error) { next(error) }
 }
@@ -109,6 +102,6 @@ export function currentUser(req, res) {
 }
 
 export function logout(_req, res) {
-  res.clearCookie('artizent_session', clearCookieOptions())
+  res.clearCookie('artizent_session', clearSessionCookieOptions())
   return res.json({ message: 'Signed out.' })
 }

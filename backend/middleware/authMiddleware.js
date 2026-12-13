@@ -3,6 +3,7 @@ import Candidate from '../models/Candidate.js'
 import Recruiter from '../models/Recruiter.js'
 import Admin from '../models/Admin.js'
 import User from '../models/User.js'
+import { clearSessionCookieOptions } from '../utils/sessionCookieOptions.js'
 
 const accountModels = { candidate: Candidate, recruiter: Recruiter, admin: Admin }
 
@@ -19,14 +20,14 @@ export async function authMiddleware(req, res, next) {
     let user = Account ? await Account.findById(payload.sub) : null
     if (!user) user = await User.findById(payload.sub)
     if (!user || !user.isActive) {
-      res.clearCookie('artizent_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
+      res.clearCookie('artizent_session', clearSessionCookieOptions())
       return res.status(401).json({ message: 'The account is unavailable. Sign in again.' })
     }
     req.user = user
     next()
   } catch (error) {
     if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
-      res.clearCookie('artizent_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
+      res.clearCookie('artizent_session', clearSessionCookieOptions())
       return res.status(401).json({ message: 'The session is invalid or expired. Sign in again.' })
     }
     next(error)

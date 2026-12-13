@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthContext } from '../../context/AuthContext'
 import { AUTH_SESSION_KEY, LOCAL_ADMIN_SESSION_KEY, authService, demoAuthService, isDemoAuthEnabled } from '../../features/auth/services/authService'
 
@@ -27,10 +27,13 @@ const readLocalAdminSession = () => {
 }
 
 export function AuthProvider({ children }) {
+  const authVersion = useRef(0)
+  const checkingUnauthorized = useRef(false)
   const [user, setUser] = useState(() => readLocalAdminSession() || (isDemoAuthEnabled ? readDemoSession() : null))
   const [loading, setLoading] = useState(() => !readLocalAdminSession() && !isDemoAuthEnabled)
 
   const signIn = useCallback((account) => {
+    authVersion.current += 1
     const role = roleNames[String(account.role).toLowerCase()] || account.role
     const next = { name: account.name || account.fullName || account.email, email: account.email, role, candidateProfile: account.candidateProfile, recruiterProfile: account.recruiterProfile, ...(account.authType ? { authType: account.authType } : {}) }
     if (account.authType === 'local-admin') sessionStorage.setItem(LOCAL_ADMIN_SESSION_KEY, JSON.stringify(next))
@@ -39,6 +42,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    authVersion.current += 1
     if (user?.authType === 'local-admin') {
       sessionStorage.removeItem(LOCAL_ADMIN_SESSION_KEY)
     } else if (isDemoAuthEnabled) await demoAuthService.logout()
@@ -52,19 +56,39 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (isDemoAuthEnabled || readLocalAdminSession()) return undefined
     let active = true
+    const restoreVersion = authVersion.current
     const restoreSession = async () => {
       try {
         const result = await authService.getCurrentUser()
         const localAdmin = readLocalAdminSession()
-        if (active && localAdmin) { setUser(localAdmin); return }
-        if (active && result?.user) signIn(result.user)
+        if (active && authVersion.current === restoreVersion && localAdmin) { setUser(localAdmin); return }
+        if (active && authVersion.current === restoreVersion && result?.user) signIn(result.user)
       } catch {
-        if (active && !readLocalAdminSession()) setUser(null)
+        if (active && authVersion.current === restoreVersion && !readLocalAdminSession()) setUser(null)
       } finally {
         if (active) setLoading(false)
       }
     }
-    const handleUnauthorized = () => { setUser(null); setLoading(false) }
+    const handleUnauthorized = async () => {
+      // Browser-only Admin sessions deliberately don't have backend cookies.
+      const localAdmin = readLocalAdminSession()
+      if (localAdmin) { setUser(localAdmin); return }
+      if (checkingUnauthorized.current) return
+      checkingUnauthorized.current = true
+      const checkVersion = authVersion.current
+      try {
+        const result = await authService.getCurrentUser()
+        if (active && authVersion.current === checkVersion && result?.user) signIn(result.user)
+      } catch (error) {
+        // Only an explicit expired/invalid session should sign the user out.
+        // A Render cold start, network error, or unrelated endpoint 401 should
+        // not send a still authenticated user back to the login form.
+        if (active && authVersion.current === checkVersion && error.response?.status === 401) setUser(null)
+      } finally {
+        checkingUnauthorized.current = false
+        if (active) setLoading(false)
+      }
+    }
     window.addEventListener('artizent:unauthorized', handleUnauthorized)
     restoreSession()
     return () => { active = false; window.removeEventListener('artizent:unauthorized', handleUnauthorized) }

@@ -25,7 +25,7 @@ const swaggerDocument = {
     version: '1.0.0',
     description: 'Authentication and account endpoints for Candidate and HR Recruiter accounts.',
   },
-  servers: [{ url: 'http://localhost:5000/api', description: 'Local backend' }],
+  servers: [{ url: 'https://job-saearch-and-recruitment-portal.onrender.com/api', description: 'Deployed Artizent API' }],
   tags: [{ name: 'Authentication' }],
   components: {
     securitySchemes: {

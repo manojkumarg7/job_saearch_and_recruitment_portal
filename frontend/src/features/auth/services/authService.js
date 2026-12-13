@@ -21,7 +21,7 @@ const readAccounts = () => {
 }
 const makeSalt = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 const digestPassword = async (password, salt) => {
-  if (!globalThis.crypto?.subtle) throw new Error('Secure password hashing is unavailable in this browser. Use localhost or HTTPS.')
+  if (!globalThis.crypto?.subtle) throw new Error('Secure password hashing requires a secure browser context. Open this app over HTTPS and try again.')
   const material = await globalThis.crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
   const digest = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: Uint8Array.from(salt.match(/.{2}/g), (byte) => parseInt(byte, 16)), iterations: 150000, hash: 'SHA-256' }, material, 256)
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
