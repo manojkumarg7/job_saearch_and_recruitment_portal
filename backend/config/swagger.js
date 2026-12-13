@@ -184,7 +184,7 @@ const swaggerDocument = {
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/JobInput' } } } },
         responses: { 200: { description: 'Job updated.' }, 403: { description: 'Job belongs to another recruiter.' } },
       },
-      delete: { tags: ['Jobs'], summary: 'Delete an owned job, or close it when applications must be retained', security: [{ sessionCookie: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Job deleted or closed to preserve linked application history.' }, 403: { description: 'Job belongs to another recruiter.' } } },
+      delete: { tags: ['Jobs'], summary: 'Delete an owned job and its related applications, interviews, likes, and saved-job records', security: [{ sessionCookie: [] }], parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Job and related records deleted.' }, 403: { description: 'Job belongs to another recruiter.' } } },
     },
     '/applications': {
       post: {

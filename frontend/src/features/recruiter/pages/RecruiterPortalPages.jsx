@@ -107,14 +107,14 @@ export function RecruiterManageJobs({ notify }) {
       <section className="panel recruiter-review-modal recruiter-job-delete-modal" role="dialog" aria-modal="true" aria-labelledby="recruiter-delete-title">
         <button type="button" className="recruiter-modal-close" onClick={() => !deleting && setPendingDelete(null)} aria-label="Close delete confirmation"><X size={18} /></button>
         <span className="recruiter-delete-modal-icon"><Trash2 size={18} /></span>
-        <h2 id="recruiter-delete-title">{Number(pendingDelete.applications || 0) > 0 ? 'Close this job?' : 'Delete this job?'}</h2>
+        <h2 id="recruiter-delete-title">Delete this job?</h2>
         <p>{Number(pendingDelete.applications || 0) > 0
-          ? `“${pendingDelete.title}” has applications. It will be closed so its application history is preserved.`
+          ? `“${pendingDelete.title}” and its ${pendingDelete.applications} application(s), including scheduled interviews, will be permanently deleted. This action cannot be undone.`
           : `“${pendingDelete.title}” will be permanently deleted. This action cannot be undone.`}</p>
         <div className="recruiter-review-actions">
           <button type="button" className="button outline" onClick={() => setPendingDelete(null)} disabled={deleting}>Cancel</button>
           <button type="button" className="button recruiter-job-delete-confirm" onClick={deleteJob} disabled={deleting}>
-            <Trash2 size={14} /> {deleting ? 'Processing…' : Number(pendingDelete.applications || 0) > 0 ? 'Close job' : 'Delete job'}
+            <Trash2 size={14} /> {deleting ? 'Deleting…' : 'Delete job'}
           </button>
         </div>
       </section>

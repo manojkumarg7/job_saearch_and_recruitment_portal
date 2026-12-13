@@ -3,6 +3,7 @@ import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import JobLike from '../models/JobLike.js'
 import SavedJob from '../models/SavedJob.js'
+import Interview from '../models/Interview.js'
 import { recommendJobs } from '../services/recommendationService.js'
 
 const isAdmin = (user) => user.role === 'admin'
@@ -167,16 +168,29 @@ export async function closeJob(req, res, next) {
 }
 
 export async function deleteJob(req, res, next) {
+  let session
   try {
     const job = await ownedJob(req, res)
     if (!job) return
-    const applicationCount = await Application.countDocuments({ jobId: job._id })
-    if (applicationCount > 0) {
-      job.status = 'closed'
-      await job.save()
-      return res.json({ deleted: false, archived: true, job, message: 'This job has applications and was closed to preserve its application history.' })
-    }
-    await Job.deleteOne({ _id: job._id })
-    return res.json({ deleted: true, message: 'Job deleted.' })
+    session = await mongoose.startSession()
+    let deletedApplications = 0
+    await session.withTransaction(async () => {
+      const applications = await Application.find({ jobId: job._id }).select('_id').session(session)
+      const applicationIds = applications.map((application) => application._id)
+      deletedApplications = applicationIds.length
+      if (applicationIds.length) await Interview.deleteMany({ applicationId: { $in: applicationIds } }, { session })
+      await Application.deleteMany({ jobId: job._id }, { session })
+      await JobLike.deleteMany({ jobId: job._id }, { session })
+      await SavedJob.deleteMany({ jobId: job._id }, { session })
+      const ownership = isAdmin(req.user) ? {} : { recruiterId: req.user._id }
+      const result = await Job.deleteOne({ _id: job._id, ...ownership }, { session })
+      if (!result.deletedCount) {
+        const error = new Error('Job not found or you no longer have permission to delete it.')
+        error.status = 404
+        throw error
+      }
+    })
+    return res.json({ deleted: true, deletedApplications, message: 'Job and its related applications were deleted.' })
   } catch (error) { next(error) }
+  finally { await session?.endSession() }
 }

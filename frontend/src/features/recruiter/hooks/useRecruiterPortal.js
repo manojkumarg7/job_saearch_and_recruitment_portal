@@ -120,14 +120,13 @@ export function useRecruiterPortal() {
 
   const deleteJob = async (job) => {
     if (isDemoAuthEnabled) {
-      const archived = Number(job.applications || 0) > 0
       update((current) => ({
         ...current,
-        jobs: archived
-          ? current.jobs.map((item) => item.id === job.id ? { ...item, status: 'Closed' } : item)
-          : current.jobs.filter((item) => item.id !== job.id),
+        jobs: current.jobs.filter((item) => item.id !== job.id),
+        applications: current.applications.filter((item) => item.jobId !== job.id),
+        interviews: current.interviews.filter((item) => !current.applications.some((application) => application.jobId === job.id && application.id === item.applicationId)),
       }))
-      return { deleted: !archived, archived, message: archived ? 'This job has applications and was closed to preserve its application history.' : 'Job deleted.' }
+      return { deleted: true, message: 'Job and its related applications were deleted.' }
     }
     const result = await jobService.remove(job.id)
     setData((current) => ({
@@ -135,6 +134,8 @@ export function useRecruiterPortal() {
       jobs: result.deleted
         ? current.jobs.filter((item) => item.id !== job.id)
         : current.jobs.map((item) => item.id === job.id ? { ...item, status: 'Closed' } : item),
+      applications: result.deleted ? current.applications.filter((item) => item.jobId !== job.id) : current.applications,
+      interviews: result.deleted ? current.interviews.filter((item) => !current.applications.some((application) => application.jobId === job.id && application.id === item.applicationId)) : current.interviews,
     }))
     return result
   }
