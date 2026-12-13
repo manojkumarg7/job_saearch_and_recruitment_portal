@@ -24,9 +24,14 @@ const finishTrackedRequest = (config) => {
 }
 
 apiClient.interceptors.request.use((config) => {
-  config._artizentLoadingTracked = true
-  pendingRequests += 1
-  dispatchLoadingState()
+  // Keep sign-in feedback on the form itself; avoid a separate global loader
+  // appearing over the authentication page while credentials are submitted.
+  const isLoginRequest = /\/auth\/login(?:\/|$)/i.test(config.url || '')
+  config._artizentLoadingTracked = !isLoginRequest
+  if (config._artizentLoadingTracked) {
+    pendingRequests += 1
+    dispatchLoadingState()
+  }
   return config
 })
 

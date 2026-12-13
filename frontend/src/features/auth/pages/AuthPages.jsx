@@ -145,7 +145,7 @@ export function AuthPage({
             {isLogin && <div className="form-between"><label className="check-label"><input type="checkbox" name="remember" /> <span>Remember me</span></label><Link to="/forgot-password">Forgot password?</Link></div>}
             {isRegister && <label className="check-label terms-check"><input type="checkbox" name="terms" required /> <span>I agree to the <a href="#terms">Terms and Conditions</a></span></label>}
             {error && <div className="form-message" role="alert">{error}</div>}
-            <button className="button primary full auth-submit" type="submit" disabled={loading}>{loading ? <><span className="auth-spinner" /> {isLogin ? 'Signing in…' : 'Creating account…'}</> : isLogin ? 'Sign In' : isRegister ? 'Create account' : 'Send reset link'}</button>
+            <button className="button primary full auth-submit" type="submit" disabled={loading}>{loading && !isLogin ? <><span className="auth-spinner" /> {isRegister ? 'Creating account…' : 'Sending…'}</> : isLogin ? 'Sign In' : isRegister ? 'Create account' : 'Send reset link'}</button>
           </form>
           <div className="auth-footer">{isLogin ? <>Don't have an account? <Link to="/register">Create account</Link></> : isRegister ? <>Already have an account? <Link to="/login">Sign in</Link></> : <>Remembered it? <Link to="/login">Back to sign in</Link></>}</div>
           <p className="auth-note">Your information stays private and secure</p>

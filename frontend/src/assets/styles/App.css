@@ -197,6 +197,11 @@ input:focus-visible,textarea:focus-visible{outline:0!important;box-shadow:none!i
 .candidate-search-empty .candidate-empty-actions{display:flex;justify-content:center;align-items:center;margin-top:16px}
 .candidate-search-empty .candidate-empty-actions>.button{min-width:138px;min-height:39px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 @media(max-width:480px){.candidate-profile-form .profile-form-actions{justify-content:stretch}.candidate-profile-form .profile-form-actions>.button{width:100%}.candidate-search-empty .candidate-empty-actions>.button{width:min(100%,260px)}}
+.candidate-job-card-top>.candidate-job-engagement{flex:0 0 auto;align-self:flex-start;margin-left:auto}
+.candidate-results-loading{min-height:160px;display:flex;align-items:center;justify-content:center;gap:10px;color:#777580;font-size:13px}
+.candidate-results-spinner{width:18px;height:18px;border:2px solid #e2e1e8;border-top-color:#777780;border-radius:50%;animation:candidate-results-spin .75s linear infinite}
+@keyframes candidate-results-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.candidate-results-spinner{animation-duration:1.5s}}
 /* Shared visual system used across candidate, recruiter, admin, public and auth pages. */
 :root{--ink:var(--ui-ink);--muted:var(--ui-muted);--line:var(--ui-line);--surface:var(--ui-surface);--canvas:var(--ui-canvas);--purple:var(--ui-brand);--purple-dark:var(--ui-brand-strong)}
 body{color:var(--ui-ink);background:var(--ui-canvas)}

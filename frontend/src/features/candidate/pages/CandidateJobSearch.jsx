@@ -10,6 +10,13 @@ import { jobService } from '../../jobs/services/jobService'
 import { mapJob } from '../../jobs/services/jobAdapter'
 
 const experienceOptions = ['Fresher', '0–1 years', '1–3 years', '3–5 years', '5–10 years', '10+ years']
+const experienceFilterRange = (label) => {
+  if (label === 'Fresher') return [0, 0]
+  if (label === '10+ years') return [10, Infinity]
+  const [min, max] = label.split(/[–-]/).map(value => Number.parseFloat(value))
+  // The 1–3 band intentionally includes entry-level (0 year) opportunities.
+  return [min === 1 ? 0 : min, max]
+}
 const modeOptions = ['Remote', 'Hybrid', 'Work from Office']
 const typeOptions = ['Full-time', 'Part-time', 'Contract', 'Internship']
 const salaryOptions = [{ label: 'Any salary', value: 0 }, { label: '$80k+', value: 80000 }, { label: '$120k+', value: 120000 }, { label: '$160k+', value: 160000 }]
@@ -57,9 +64,9 @@ export function CandidateJobSearch({ notify, savedOnly = false, likedOnly = fals
       if (salary) params.minSalary = salary
       if (posted) params.postedWithinDays = Number(posted)
       if (experience[0]) {
-        const range = experience[0] === 'Fresher' ? [0, 0] : experience[0] === '10+ years' ? [10, undefined] : experience[0].split(/[–-]/).map(Number)
+        const range = experienceFilterRange(experience[0])
         params.minExperience = range[0]
-        if (range[1] !== undefined) params.maxExperience = range[1]
+        if (Number.isFinite(range[1])) params.maxExperience = range[1]
       }
       jobService.list(params).then((result) => { if (active) setServerJobs((result.jobs || []).map(mapJob)) }).catch((error) => { if (active) setSearchError(error.userMessage || 'Could not search jobs.') }).finally(() => { if (active) setSearchLoading(false) })
     }, 250)
@@ -77,10 +84,10 @@ export function CandidateJobSearch({ notify, savedOnly = false, likedOnly = fals
       const searchable = [job.title, job.company, job.location, job.description, job.department, ...job.tags].join(' ').toLowerCase()
       const locationMatch = !location || job.location.toLowerCase().includes(location.toLowerCase())
       const experienceMatch = !experience.length || experience.some(range => {
-        const [min, max] = range === 'Fresher' ? [0, 0] : range === '10+ years' ? [10, 99] : range.split(/[–-]/).map(Number)
-        const numbers = job.experience.match(/\d+/g)?.map(Number) || []
-        const jobMin = numbers[0] || 0
-        const jobMax = numbers[1] ?? jobMin
+        const [min, max] = experienceFilterRange(range)
+        const numbers = job.experience?.match(/\d+(?:\.\d+)?/g)?.map(Number) || []
+        const jobMin = Number(job.experienceMin ?? numbers[0] ?? 0)
+        const jobMax = Number(job.experienceMax ?? numbers[1] ?? jobMin)
         return jobMin <= max && jobMax >= min
       })
       return (!text || searchable.includes(text)) && locationMatch && experienceMatch && (!workModes.length || workModes.includes(job.workMode)) && (!jobTypes.length || jobTypes.includes(job.type)) && (!department || job.department === department) && (!industry || job.industry === industry) && (!education || job.education === education) && (!company || job.company === company) && (!posted || job.postedDays <= Number(posted)) && (!skill || job.tags.some(tag => tag.toLowerCase().includes(skill.toLowerCase()))) && (!salary || salaryValue(job.salary) >= salary)
@@ -116,7 +123,7 @@ export function CandidateJobSearch({ notify, savedOnly = false, likedOnly = fals
       <FilterSection title="Skills"><input className="candidate-filter-input" value={skill} onChange={event => setSkill(event.target.value)} placeholder="e.g. React, Figma" /></FilterSection>
     </aside><section className="candidate-job-results"><div className="candidate-results-toolbar"><span>Showing <b>{filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)}</b> of <b>{filtered.length}</b> jobs</span><label>Sort by <ModernSelect value={sort} onChange={event => setSort(event.target.value)}><option value="relevance">Relevance</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="popular">Most liked</option></ModernSelect></label></div>
       {filters.length > 0 && <div className="candidate-active-filters">{filters.map(([type, value, remove], index) => <button key={`${type}-${value}-${index}`} onClick={remove}>{type}: {value} <span>×</span></button>)}<button className="clear-filter-link" onClick={clearAll}>Clear all</button></div>}
-      {searchLoading ? <div className="candidate-job-card-list" role="status"><div className="panel candidate-search-empty">Searching open jobs…</div></div> : searchError ? <div className="panel candidate-search-empty"><EmptyState title="Job search unavailable" body={searchError} /></div> : current.length ? <div className="candidate-job-card-list">{current.map(job => {
+      {searchLoading ? <div className="candidate-job-card-list" role="status" aria-live="polite"><div className="panel candidate-results-loading"><span className="candidate-results-spinner" aria-hidden="true" />Loading jobs…</div></div> : searchError ? <div className="panel candidate-search-empty"><EmptyState title="Job search unavailable" body={searchError} /></div> : current.length ? <div className="candidate-job-card-list">{current.map(job => {
         const isSaved = portal.savedJobIds.includes(String(job.id))
         const isLiked = portal.likedJobIds.includes(String(job.id))
         const isApplied = portal.applications.some(item => item.jobId === String(job.id))
