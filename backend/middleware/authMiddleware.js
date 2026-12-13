@@ -1,5 +1,10 @@
 import jwt from 'jsonwebtoken'
+import Candidate from '../models/Candidate.js'
+import Recruiter from '../models/Recruiter.js'
+import Admin from '../models/Admin.js'
 import User from '../models/User.js'
+
+const accountModels = { candidate: Candidate, recruiter: Recruiter, admin: Admin }
 
 export async function authMiddleware(req, res, next) {
   const bearer = req.headers.authorization?.startsWith('Bearer ')
@@ -10,7 +15,9 @@ export async function authMiddleware(req, res, next) {
   if (!process.env.JWT_SECRET) return res.status(503).json({ message: 'Authentication is not configured on the server.' })
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { issuer: 'artizent-api', audience: 'artizent-client' })
-    const user = await User.findById(payload.sub)
+    const Account = accountModels[payload.role]
+    let user = Account ? await Account.findById(payload.sub) : null
+    if (!user) user = await User.findById(payload.sub)
     if (!user || !user.isActive) {
       res.clearCookie('artizent_session', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
       return res.status(401).json({ message: 'The account is unavailable. Sign in again.' })

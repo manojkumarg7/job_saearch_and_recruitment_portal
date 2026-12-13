@@ -9,9 +9,10 @@ export default function WorkspacePage({ path, notify }) {
   const role = user?.role || 'Candidate'
   if (path === '/candidate/applications') return <Applications />
   if (path === '/candidate/saved-jobs') return <CandidateJobSearch notify={notify} savedOnly />
+  if (path === '/candidate/liked-jobs') return <CandidateJobSearch notify={notify} likedOnly />
   if (path === '/candidate/recommended') return <RecommendedJobs />
   if (path === '/candidate/interviews') return <Interviews />
-  if (path === '/candidate/notifications') return <Notifications />
+  if (path === '/candidate/notifications') return <Notifications notify={notify} />
   if (path === '/jobs') return <CandidateJobSearch notify={notify} />
   if (path === '/candidate/profile') return <Profile notify={notify} />
   if (path === '/recruiter/candidates') return <RecruiterCandidateSearch notify={notify} />
@@ -21,7 +22,7 @@ export default function WorkspacePage({ path, notify }) {
   if (path === '/recruiter/interviews') return <RecruiterInterviews notify={notify} />
   if (path === '/recruiter/reports') return <RecruiterReports />
   if (path === '/recruiter/company') return <RecruiterCompanyProfile notify={notify} />
-  if (path === '/recruiter/notifications') return <RecruiterNotifications />
+  if (path === '/recruiter/notifications') return <RecruiterNotifications notify={notify} />
   if (path === '/recruiter/jobs') return <RecruiterManageJobs notify={notify} />
   if (path === '/admin/dashboard') return <AdminDashboard user={user} />
   if (path === '/admin/candidates') return <AdminEntityManagement type="candidates" />

@@ -1,17 +1,29 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { appendAudit, readAdminPortal, writeAdminPortal } from '../services/adminPortalStore'
+import { isDemoAuthEnabled } from '../../auth/services/authService'
+import { adminService } from '../services/adminService'
 
 export function useAdminPortal() {
   const { user } = useAuth()
-  const [data, setData] = useState(() => readAdminPortal(user))
+  const browserOnlyAdmin = isDemoAuthEnabled || user?.authType === 'local-admin'
+  const [data, setData] = useState(() => browserOnlyAdmin ? readAdminPortal(user) : { ...readAdminPortal(null), candidates: [], recruiters: [], companies: [], jobs: [], applications: [], interviews: [], talentPool: [], deletionRequests: [], auditLogs: [] })
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(!browserOnlyAdmin)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (browserOnlyAdmin) return undefined
+    let active = true
+    adminService.dashboard().then(result => { if (active) setStats(result.stats) }).catch(requestError => { if (active) setError(requestError.userMessage || 'Could not load admin metrics.') }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [browserOnlyAdmin, user?.id, user?.email])
   const update = useCallback(change => {
     setData(current => {
       const next = typeof change === 'function' ? change(current) : { ...current, ...change }
-      writeAdminPortal(user, next)
+      if (browserOnlyAdmin) writeAdminPortal(user, next)
       return next
     })
-  }, [user])
+  }, [browserOnlyAdmin, user])
   const setStatus = (collection, id, status) => update(current => {
     const record = current[collection].find(item => item.id === id)
     if (!record) return current
@@ -41,5 +53,12 @@ export function useAdminPortal() {
     return { ...current, talentPool: current.talentPool.filter(item => item.candidateId !== candidateId), auditLogs: appendAudit(current.auditLogs, 'Talent pool record removed', user?.name || 'Admin', candidate?.name || candidateId) }
   })
   const patchSettings = (section, value) => update(current => ({ ...current, settings: { ...current.settings, [section]: value }, auditLogs: appendAudit(current.auditLogs, `System setting updated: ${section}`, user?.name || 'Admin', section) }))
-  return { ...data, update, updateCandidateStatus, updateRecruiterStatus, updateCompanyStatus, updateJobStatus, resolveDeletion, removeTalentRecord, patchSettings }
+  const portalStats = browserOnlyAdmin ? {
+    totalCandidates: data.candidates.length, totalRecruiters: data.recruiters.length,
+    totalCompanies: data.companies.length, totalJobs: data.jobs.length,
+    activeJobs: data.jobs.filter(item => item.status === 'Active').length,
+    totalApplications: data.applications.length, totalInterviews: data.interviews.length,
+    selectedCandidates: data.applications.filter(item => item.status === 'Selected').length,
+  } : stats
+  return { ...data, stats: portalStats, loading, error, update, updateCandidateStatus, updateRecruiterStatus, updateCompanyStatus, updateJobStatus, resolveDeletion, removeTalentRecord, patchSettings }
 }

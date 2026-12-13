@@ -1,9 +1,9 @@
 import mongoose from 'mongoose'
 
 const applicationSchema = new mongoose.Schema({
-  candidateId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  candidateId: { type: mongoose.Schema.Types.ObjectId, ref: 'Candidate', required: true },
   jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
-  recruiterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  recruiterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Recruiter', required: true },
   resume: { type: String, default: '' },
   coverLetter: { type: String, trim: true, maxlength: 5000, default: '' },
   status: { type: String, enum: ['applied', 'under_review', 'shortlisted', 'interview_scheduled', 'selected', 'rejected'], default: 'applied', index: true },

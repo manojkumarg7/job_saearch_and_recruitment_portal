@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { LogOut } from 'lucide-react'
 
 export function LogoutControl({ signOut, className = '', iconSize = 15, showLabel = true, label = 'Logout' }) {
@@ -20,7 +21,7 @@ export function LogoutControl({ signOut, className = '', iconSize = 15, showLabe
       <LogOut size={iconSize} />
       {showLabel && <span>{label}</span>}
     </button>
-    {open && <div className="logout-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false) }}>
+    {open && createPortal(<div className="logout-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false) }}>
       <section className="logout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-copy">
         <span className="logout-confirm-icon"><LogOut size={18} /></span>
         <h2 id="logout-confirm-title">Log out?</h2>
@@ -30,6 +31,6 @@ export function LogoutControl({ signOut, className = '', iconSize = 15, showLabe
           <button type="button" className="button primary" onClick={signOut}>Yes, log out</button>
         </div>
       </section>
-    </div>}
+    </div>, document.body)}
   </>
 }

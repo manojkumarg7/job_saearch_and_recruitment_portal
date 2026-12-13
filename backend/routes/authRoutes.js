@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
-import { currentUser, login, logout, register } from '../controllers/authController.js'
+import { currentUser, login, logout, register, registerCandidate, registerRecruiter } from '../controllers/authController.js'
 import { authMiddleware } from '../middleware/authMiddleware.js'
 
 const router = Router()
@@ -10,6 +10,9 @@ const databaseAndJwtReady = (_req, res, next) => {
   next()
 }
 
+router.post('/register/candidate', databaseAndJwtReady, registerCandidate)
+router.post('/register/recruiter', databaseAndJwtReady, registerRecruiter)
+// Preserve the existing endpoint for compatible clients; the controller still rejects admin registration.
 router.post('/register', databaseAndJwtReady, register)
 router.post('/login', databaseAndJwtReady, login)
 router.get('/me', databaseAndJwtReady, authMiddleware, currentUser)

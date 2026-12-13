@@ -6,6 +6,7 @@ import { useAdminPortal } from '../hooks/useAdminPortal'
 import { StatusBadge } from '../../../components/dashboard/StatusBadge'
 import StatsCard from '../../../components/dashboard/StatsCard'
 import { EmptyState } from '../../../components/common/EmptyState'
+import { isDemoAuthEnabled } from '../../auth/services/authService'
 
 const applicationStatuses = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected']
 const pageTitles = { candidates: 'Candidates', recruiters: 'Recruiters', companies: 'Companies', jobs: 'Jobs' }
@@ -13,15 +14,16 @@ const pageTitles = { candidates: 'Candidates', recruiters: 'Recruiters', compani
 export function AdminDashboard({ user }) {
   const portal = useAdminPortal()
   const [range, setRange] = useState('30 days')
+  const platform = portal.stats || {}
   const stats = [
-    { title: 'Candidates', value: portal.candidates.length, note: 'Registered accounts', icon: Users, tone: 'lavender' },
-    { title: 'Recruiters', value: portal.recruiters.length, note: 'Employer accounts', icon: Building2, tone: 'mint' },
-    { title: 'Companies', value: portal.companies.length, note: 'Registered organizations', icon: BriefcaseBusiness, tone: 'peach' },
-    { title: 'Total jobs', value: portal.jobs.length, note: 'All platform listings', icon: FileText, tone: 'sky' },
-    { title: 'Active jobs', value: portal.jobs.filter(item => item.status === 'Active').length, note: 'Open to applications', icon: BriefcaseBusiness, tone: 'peach' },
-    { title: 'Applications', value: portal.applications.length, note: 'Platform-wide', icon: UserCheck, tone: 'lavender' },
-    { title: 'Interviews', value: portal.interviews.length, note: 'Scheduled and completed', icon: Clock3, tone: 'mint' },
-    { title: 'Selected', value: portal.applications.filter(item => item.status === 'Selected').length, note: 'Successful outcomes', icon: Check, tone: 'peach' },
+    { title: 'Candidates', value: platform.totalCandidates ?? (isDemoAuthEnabled ? portal.candidates.length : '—'), note: 'Registered accounts', icon: Users, tone: 'lavender' },
+    { title: 'Recruiters', value: platform.totalRecruiters ?? (isDemoAuthEnabled ? portal.recruiters.length : '—'), note: 'Employer accounts', icon: Building2, tone: 'mint' },
+    { title: 'Companies', value: platform.totalCompanies ?? (isDemoAuthEnabled ? portal.companies.length : '—'), note: 'Registered organizations', icon: BriefcaseBusiness, tone: 'peach' },
+    { title: 'Total jobs', value: platform.totalJobs ?? (isDemoAuthEnabled ? portal.jobs.length : '—'), note: 'All platform listings', icon: FileText, tone: 'sky' },
+    { title: 'Active jobs', value: platform.activeJobs ?? (isDemoAuthEnabled ? portal.jobs.filter(item => item.status === 'Active').length : '—'), note: 'Open to applications', icon: BriefcaseBusiness, tone: 'peach' },
+    { title: 'Applications', value: platform.totalApplications ?? (isDemoAuthEnabled ? portal.applications.length : '—'), note: 'Platform-wide', icon: UserCheck, tone: 'lavender' },
+    { title: 'Interviews', value: platform.totalInterviews ?? (isDemoAuthEnabled ? portal.interviews.length : '—'), note: 'Scheduled and completed', icon: Clock3, tone: 'mint' },
+    { title: 'Selected', value: platform.selectedCandidates ?? (isDemoAuthEnabled ? portal.applications.filter(item => item.status === 'Selected').length : '—'), note: 'Successful outcomes', icon: Check, tone: 'peach' },
   ]
   const approvalRequests = portal.recruiters.filter(item => item.status === 'Pending Approval')
   const alerts = [

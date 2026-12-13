@@ -1,10 +1,14 @@
 import { Router } from 'express'
-import { recruiterDashboard, searchCandidates } from '../controllers/recruiterController.js'
+import { getCompanyProfile, recruiterDashboard, searchCandidates, updateCompanyProfile } from '../controllers/recruiterController.js'
+import { recruiterJobLikes } from '../controllers/engagementController.js'
 import { authMiddleware } from '../middleware/authMiddleware.js'
 import { roleMiddleware } from '../middleware/roleMiddleware.js'
 
 const router = Router()
 router.use(authMiddleware, roleMiddleware('recruiter', 'admin'))
+router.get('/company-profile', roleMiddleware('recruiter'), getCompanyProfile)
+router.put('/company-profile', roleMiddleware('recruiter'), updateCompanyProfile)
+router.get('/jobs/:jobId/likes', roleMiddleware('recruiter'), recruiterJobLikes)
 router.get('/candidates', searchCandidates)
 router.get('/dashboard', recruiterDashboard)
 

@@ -3,16 +3,21 @@ import mongoose from 'mongoose'
 let listenersAttached = false
 
 export async function connectDB() {
-  const uri = process.env.MONGODB_URI
-  if (!uri) throw new Error('MONGODB_URI is not configured.')
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI
+  if (!uri) throw new Error('MONGO_URI is not configured.')
   if (!listenersAttached) {
     mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected.'))
     mongoose.connection.on('reconnected', () => console.info('MongoDB reconnected.'))
     mongoose.connection.on('error', (error) => console.error('MongoDB connection error:', error.message))
     listenersAttached = true
   }
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })
-  console.info('MongoDB connected.')
+  try {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 })
+  } catch (error) {
+    console.error(`MongoDB connection failed: ${error.message}`)
+    throw error
+  }
+  console.info(`MongoDB connected to database "${mongoose.connection.name}".`)
   return mongoose.connection
 }
 

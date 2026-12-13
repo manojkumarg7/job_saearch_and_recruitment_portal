@@ -4,6 +4,10 @@ const keyFor = (user) => `artizent.candidate-portal.${user?.email || user?.name 
 
 const initialState = {
   savedJobIds: ['4'],
+  likedJobIds: [],
+  savedJobs: [],
+  likedJobs: [],
+  recentlyViewedJobIds: [],
   applications: sampleApplications.map((item, index) => ({
     id: `application-${index + 1}`,
     jobId: ['1', '4', '3'][index],
@@ -36,6 +40,11 @@ export function readCandidatePortal(user) {
 
 export function writeCandidatePortal(user, state) {
   try { localStorage.setItem(keyFor(user), JSON.stringify(state)) } catch { /* storage may be disabled */ }
+}
+
+export function readRecentlyViewedJobIds(user) {
+  try { return JSON.parse(localStorage.getItem(keyFor(user)) || '{}').recentlyViewedJobIds || [] }
+  catch { return [] }
 }
 
 export const candidatePortalJobs = jobs.map((job, index) => ({

@@ -1,12 +1,11 @@
 import apiClient from '../../../services/apiClient'
-import { endpoints } from '../../../services/endpoints'
-
 export const candidateService = {
-  getProfile: () => apiClient.get(`${endpoints.candidates}/me`).then(({ data }) => data),
-  updateProfile: (profile) => apiClient.patch(`${endpoints.candidates}/me`, profile).then(({ data }) => data),
-  uploadResume: (file) => {
-    const body = new FormData()
-    body.append('resume', file)
-    return apiClient.post(`${endpoints.candidates}/me/resume`, body, { headers: { 'Content-Type': 'multipart/form-data' } }).then(({ data }) => data)
-  },
+  getProfile: () => apiClient.get('/candidate/me').then(({ data }) => data),
+  updateProfile: (profile) => apiClient.patch('/candidate/me', profile).then(({ data }) => data),
+  dashboard: () => apiClient.get('/candidate/dashboard').then(({ data }) => data),
+  engagement: () => apiClient.get('/candidate/engagement').then(({ data }) => data),
+  likeJob: (id) => apiClient.put(`/candidate/jobs/${id}/like`).then(({ data }) => data),
+  unlikeJob: (id) => apiClient.delete(`/candidate/jobs/${id}/like`).then(({ data }) => data),
+  saveJob: (id) => apiClient.put(`/candidate/jobs/${id}/save`).then(({ data }) => data),
+  unsaveJob: (id) => apiClient.delete(`/candidate/jobs/${id}/save`).then(({ data }) => data),
 }

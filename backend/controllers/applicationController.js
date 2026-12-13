@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import Application from '../models/Application.js'
 import Job from '../models/Job.js'
+import { createNotification } from './notificationController.js'
 
 const statuses = new Set(['under_review', 'shortlisted', 'interview_scheduled', 'selected', 'rejected'])
 const pageArgs = (query) => {
@@ -18,6 +19,10 @@ export async function applyToJob(req, res, next) {
     if (job.applicationDeadline && job.applicationDeadline < new Date()) return res.status(400).json({ message: 'The application deadline has passed.' })
     const userResume = resume || req.user.candidateProfile?.resume || ''
     const application = await Application.create({ candidateId: req.user._id, jobId: job._id, recruiterId: job.recruiterId, resume: userResume, coverLetter })
+    try { await createNotification({ userId: job.recruiterId, userRole: 'recruiter', type: 'application', title: 'New job application', message: `A candidate applied for ${job.title}.`, href: '/recruiter/applications' }) }
+    catch (notificationError) { console.warn('Could not save application notification:', notificationError.message) }
+    try { await createNotification({ userId: req.user._id, userRole: 'candidate', type: 'application', title: 'Application submitted', message: `Your application for ${job.title} was submitted successfully.`, href: '/candidate/applications' }) }
+    catch (notificationError) { console.warn('Could not save candidate application notification:', notificationError.message) }
     return res.status(201).json({ application })
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ message: 'You have already applied to this job.' })
@@ -64,6 +69,9 @@ export async function updateApplicationStatus(req, res, next) {
     if (recruiterNotes !== undefined) application.recruiterNotes = String(recruiterNotes).slice(0, 5000)
     if (rejectionReason !== undefined) application.rejectionReason = String(rejectionReason).slice(0, 2000)
     await application.save()
+    const job = await Job.findById(application.jobId).select('title')
+    try { await createNotification({ userId: application.candidateId, userRole: 'candidate', type: 'status', title: 'Application status updated', message: `Your application for ${job?.title || 'a job'} is now ${status.replaceAll('_', ' ')}.`, href: '/candidate/applications' }) }
+    catch (notificationError) { console.warn('Could not save candidate status notification:', notificationError.message) }
     return res.json({ application })
   } catch (error) { next(error) }
 }

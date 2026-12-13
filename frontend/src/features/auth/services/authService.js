@@ -1,11 +1,14 @@
 import apiClient from '../../../services/apiClient'
 import { endpoints } from '../../../services/endpoints'
 
-export const isDemoAuthEnabled = import.meta.env.VITE_DEMO_AUTH !== 'false'
+export const isDemoAuthEnabled = import.meta.env.VITE_DEMO_AUTH === 'true'
 export const AUTH_SESSION_KEY = 'artizent.session'
+export const LOCAL_ADMIN_SESSION_KEY = 'artizent.local-admin-session'
 const ACCOUNTS_KEY = 'artizent.demo.accounts'
 const adminEmail = (import.meta.env.VITE_DEMO_ADMIN_EMAIL || 'admin@gmail.com').trim().toLowerCase()
-const adminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || '12345678'
+const adminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || ''
+const localAdminEmail = (import.meta.env.VITE_LOCAL_ADMIN_EMAIL || 'admin@gmail.com').trim().toLowerCase()
+const localAdminPassword = import.meta.env.VITE_LOCAL_ADMIN_PASSWORD || '12345678'
 
 const normalizeRole = (role) => String(role || '').trim().toLowerCase()
 const displayRole = (role) => ({ candidate: 'Candidate', recruiter: 'Recruiter', admin: 'Admin' })[normalizeRole(role)]
@@ -84,10 +87,36 @@ export const demoAuthService = {
   },
 }
 
-// Keep the existing API service ready for the day demo mode is disabled.
+// Temporary browser-only administrator access; it never contacts the API or stores the password.
+export const localAdminAuthService = {
+  async login(credentials) {
+    const email = String(credentials.email || '').trim().toLowerCase()
+    if (normalizeRole(credentials.requestedRole) !== 'admin') throw new Error('Choose Admin Login to continue.')
+    if (email !== localAdminEmail || credentials.password !== localAdminPassword) throw new Error('Incorrect admin email or password.')
+    return { user: { name: 'Artizent Admin', email: localAdminEmail, role: 'Admin', authType: 'local-admin' } }
+  },
+  logout() {
+    sessionStorage.removeItem(LOCAL_ADMIN_SESSION_KEY)
+    return Promise.resolve({ message: 'Signed out.' })
+  },
+}
+
+// Backend authentication is the default; browser-only demo auth remains an explicit opt-in.
 export const authService = {
   login: (credentials) => apiClient.post(endpoints.auth.login, credentials).then(({ data }) => data),
-  register: (details) => apiClient.post(endpoints.auth.register, details).then(({ data }) => data),
+  register: (details) => {
+    const role = String(details.role || '').trim().toLowerCase()
+    const path = role === 'candidate' ? endpoints.auth.registerCandidate : role === 'recruiter' ? endpoints.auth.registerRecruiter : null
+    if (!path) return Promise.reject(new Error('Choose Candidate or HR Recruiter to create an account.'))
+    const payload = {
+      fullName: details.fullName || details.name,
+      email: details.email,
+      password: details.password,
+      phone: details.phone || '',
+      ...(role === 'candidate' ? { candidateProfile: details.candidateProfile || {} } : { recruiterProfile: details.recruiterProfile || {} }),
+    }
+    return apiClient.post(path, payload).then(({ data }) => data)
+  },
   logout: () => apiClient.post(endpoints.auth.logout).then(({ data }) => data),
   getCurrentUser: () => apiClient.get(endpoints.auth.currentUser).then(({ data }) => data),
 }

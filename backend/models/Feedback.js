@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 const feedbackSchema = new mongoose.Schema({
   interviewId: { type: mongoose.Schema.Types.ObjectId, ref: 'Interview', required: true, index: true },
   applicationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Application', required: true, index: true },
-  interviewerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  interviewerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Recruiter', required: true },
   technicalRating: { type: Number, min: 1, max: 5 },
   communicationRating: { type: Number, min: 1, max: 5 },
   overallRating: { type: Number, min: 1, max: 5 },

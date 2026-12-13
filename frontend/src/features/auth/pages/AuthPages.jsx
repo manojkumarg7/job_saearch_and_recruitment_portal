@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BriefcaseBusiness, Check, UserRound, Shield } from 'lucide-react'
 import { roleHome } from '../../../constants/routes'
 import { ROLES } from '../../../constants/roles'
-import { authService, demoAuthService, isDemoAuthEnabled } from '../services/authService'
+import { authService, demoAuthService, isDemoAuthEnabled, localAdminAuthService } from '../services/authService'
 
 export function AuthPage({
   mode,
@@ -52,7 +52,7 @@ export function AuthPage({
     }
     setLoading(true);
     try {
-      const service = isDemoAuthEnabled ? demoAuthService : authService
+      const service = isLogin && role === ROLES.ADMIN ? localAdminAuthService : isDemoAuthEnabled ? demoAuthService : authService
       const result = isLogin ? await service.login({
         email: data.get('email'),
         password: data.get('password'),
@@ -62,7 +62,9 @@ export function AuthPage({
         email: data.get('email'),
         phone: data.get('phone'),
         password: data.get('password'),
-        role
+        role,
+        candidateProfile: {},
+        recruiterProfile: { company: data.get('company') || '', phone: data.get('phone') || '' },
       });
       const account = result?.user || result?.data?.user;
       const actualRole = String(account?.role || '').toLowerCase();
@@ -137,6 +139,7 @@ export function AuthPage({
             {isRegister && <label>Full name<input name="name" autoComplete="name" placeholder="Alex Morgan" required /></label>}
             <label>Email address<input type="email" name="email" autoComplete="email" placeholder="you@company.com" required /></label>
             {isRegister && <label>Phone number<input type="tel" name="phone" autoComplete="tel" placeholder="+1 (555) 000-0000" required /></label>}
+            {isRegister && role === ROLES.RECRUITER && <label>Company name<input name="company" autoComplete="organization" placeholder="Your company" required /></label>}
             {mode !== 'forgot' && <label>Password<div className="password-wrap"><input name="password" autoComplete={isLogin ? 'current-password' : 'new-password'} type={show ? 'text' : 'password'} placeholder="At least 8 characters" minLength="8" required /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button></div></label>}
             {isRegister && <label>Confirm password<input name="confirm" autoComplete="new-password" type="password" placeholder="Repeat your password" required /></label>}
             {isLogin && <div className="form-between"><label className="check-label"><input type="checkbox" name="remember" /> <span>Remember me</span></label><Link to="/forgot-password">Forgot password?</Link></div>}

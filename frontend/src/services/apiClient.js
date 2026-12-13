@@ -10,7 +10,7 @@ const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !/\/auth\/(login|register)$/.test(error.config?.url || '')) {
+    if (error.response?.status === 401 && !/\/auth\/(login|register)(\/|$)/.test(error.config?.url || '')) {
       window.dispatchEvent(new CustomEvent('artizent:unauthorized'))
     }
     if (!error.response) {

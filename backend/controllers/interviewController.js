@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import Application from '../models/Application.js'
 import Interview from '../models/Interview.js'
 import Feedback from '../models/Feedback.js'
+import { createNotification } from './notificationController.js'
 
 const isAdmin = (user) => user.role === 'admin'
 const canManageApplication = (application, user) => isAdmin(user) || String(application.recruiterId) === String(user._id)
@@ -30,6 +31,8 @@ export async function scheduleInterview(req, res, next) {
     })
     application.status = 'interview_scheduled'
     await application.save()
+    try { await createNotification({ userId: application.candidateId, userRole: 'candidate', type: 'interview', title: 'Interview scheduled', message: `An interview for your application has been scheduled for ${date.toLocaleString()}.`, href: '/candidate/interviews' }) }
+    catch (notificationError) { console.warn('Could not save interview notification:', notificationError.message) }
     return res.status(201).json({ interview })
   } catch (error) { next(error) }
 }
@@ -58,8 +61,13 @@ export async function updateInterview(req, res, next) {
     if (!interview) return res.status(404).json({ message: 'Interview not found.' })
     if (!isAdmin(req.user) && String(interview.recruiterId) !== String(req.user._id)) return res.status(403).json({ message: 'You can update interviews for your jobs only.' })
     const allowed = ['interviewType', 'scheduledDate', 'scheduledTime', 'meetingLink', 'interviewerName', 'status']
+    const rescheduled = req.body?.scheduledDate && new Date(req.body.scheduledDate).getTime() !== new Date(interview.scheduledDate).getTime()
     for (const key of allowed) if (req.body?.[key] !== undefined) interview[key] = req.body[key]
     await interview.save()
+    if (rescheduled) {
+      try { await createNotification({ userId: interview.candidateId, userRole: 'candidate', type: 'interview', title: 'Interview rescheduled', message: `Your interview has moved to ${new Date(interview.scheduledDate).toLocaleString()}.`, href: '/candidate/interviews' }) }
+      catch (notificationError) { console.warn('Could not save interview reschedule notification:', notificationError.message) }
+    }
     return res.json({ interview })
   } catch (error) { next(error) }
 }
@@ -80,6 +88,8 @@ export async function addFeedback(req, res, next) {
       comments: req.body?.comments,
       recommendation: req.body?.recommendation,
     })
+    interview.status = 'completed'
+    await interview.save()
     return res.status(201).json({ feedback })
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ message: 'Feedback has already been submitted for this interview.' })

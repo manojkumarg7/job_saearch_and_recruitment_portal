@@ -11,16 +11,22 @@ const candidateProfileSchema = new mongoose.Schema({
   noticePeriod: { type: String, trim: true, default: '' },
   location: { type: String, trim: true, default: '' },
   preferredLocations: { type: [String], default: [] },
-  education: { type: String, trim: true, default: '' },
+  education: { type: [String], default: [] },
   resume: { type: String, default: '' },
   profileCompletion: { type: Number, min: 0, max: 100, default: 0 },
 }, { _id: false })
 
 const recruiterProfileSchema = new mongoose.Schema({
+  company: { type: String, trim: true, default: '' },
   companyName: { type: String, trim: true, default: '' },
   designation: { type: String, trim: true, default: '' },
+  phone: { type: String, trim: true, default: '' },
+  verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
   companyWebsite: { type: String, trim: true, default: '' },
+  industry: { type: String, trim: true, maxlength: 120, default: '' },
+  companySize: { type: String, trim: true, default: '' },
   companyLocation: { type: String, trim: true, default: '' },
+  companyAbout: { type: String, trim: true, maxlength: 5000, default: '' },
   companyVerificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
 }, { _id: false })
 
