@@ -11,9 +11,29 @@ const apiClient = axios.create({
   timeout: 60000,
 })
 
+let pendingRequests = 0
+export const hasPendingApiRequests = () => pendingRequests > 0
+const dispatchLoadingState = () => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('artizent:api-loading', { detail: { active: pendingRequests > 0 } }))
+}
+const finishTrackedRequest = (config) => {
+  if (!config?._artizentLoadingTracked) return
+  config._artizentLoadingTracked = false
+  pendingRequests = Math.max(0, pendingRequests - 1)
+  dispatchLoadingState()
+}
+
+apiClient.interceptors.request.use((config) => {
+  config._artizentLoadingTracked = true
+  pendingRequests += 1
+  dispatchLoadingState()
+  return config
+})
+
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => { finishTrackedRequest(response.config); return response },
   (error) => {
+    finishTrackedRequest(error.config)
     // /auth/me is also called during startup. Don't broadcast its 401: an old
     // startup check can finish after login and otherwise clear the new session.
     if (error.response?.status === 401 && !/\/auth\/(login|register|me)(\/|$)/.test(error.config?.url || '')) {

@@ -235,6 +235,7 @@ const swaggerDocument = {
     '/recruiter/dashboard': { get: { tags: ['Recruiter'], summary: 'Get recruiter hiring metrics', security: [{ sessionCookie: [] }], responses: { 200: { description: 'Database-calculated recruiter counts, jobs and recent applications.' } } } },
     '/recruiter/candidates': { get: { tags: ['Recruiter'], summary: 'Search candidate profiles', security: [{ sessionCookie: [] }], parameters: [{ in: 'query', name: 'q', schema: { type: 'string' } }, { in: 'query', name: 'skill', schema: { type: 'string' } }, { in: 'query', name: 'location', schema: { type: 'string' } }], responses: { 200: { description: 'Paginated candidate profiles.' } } } },
     '/admin/dashboard': { get: { tags: ['Admin'], summary: 'Get platform-wide metrics', security: [{ sessionCookie: [] }], responses: { 200: { description: 'Database-calculated platform totals.' }, 403: { description: 'Admin role required.' } } } },
+    '/admin/overview': { get: { tags: ['Admin'], summary: 'Get registered candidates, recruiters, companies, jobs, applications and interviews', security: [{ sessionCookie: [] }], responses: { 200: { description: 'Current platform records from MongoDB.' }, 403: { description: 'Admin role required.' } } } },
   },
 }
 

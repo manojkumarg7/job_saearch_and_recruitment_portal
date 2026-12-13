@@ -85,6 +85,20 @@ export async function login(req, res, next) {
     const password = String(req.body?.password || '')
     const requestedRole = String(req.body?.requestedRole || req.body?.role || '').trim().toLowerCase()
     if (!email || !password || !requestedRole) return res.status(400).json({ message: 'Enter your email, password and account type.' })
+    const configuredAdminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
+    const configuredAdminPassword = String(process.env.ADMIN_PASSWORD || '')
+    if (requestedRole === 'admin' && configuredAdminEmail && configuredAdminPassword && email === configuredAdminEmail) {
+      if (password !== configuredAdminPassword) return res.status(401).json({ message: 'Incorrect email or password.' })
+      const staticAdmin = {
+        _id: 'static-admin',
+        fullName: process.env.ADMIN_NAME || 'Artizent Admin',
+        email: configuredAdminEmail,
+        role: 'admin',
+        isActive: true,
+      }
+      res.cookie('artizent_session', generateToken('static-admin', 'admin', { staticAdmin: true, adminEmail: configuredAdminEmail }), sessionCookieOptions())
+      return res.json({ user: safeUser(staticAdmin) })
+    }
     const Account = accountModels[requestedRole]
     let user = Account ? await Account.findOne({ email }).select('+password') : null
     if (!user) user = await User.findOne({ email }).select('+password')

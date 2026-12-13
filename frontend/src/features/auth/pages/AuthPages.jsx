@@ -52,7 +52,7 @@ export function AuthPage({
     }
     setLoading(true);
     try {
-      const service = isLogin && role === ROLES.ADMIN ? localAdminAuthService : isDemoAuthEnabled ? demoAuthService : authService
+      const service = isLogin && role === ROLES.ADMIN && isDemoAuthEnabled ? localAdminAuthService : isDemoAuthEnabled ? demoAuthService : authService
       const result = isLogin ? await service.login({
         email: data.get('email'),
         password: data.get('password'),

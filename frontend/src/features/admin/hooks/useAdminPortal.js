@@ -6,7 +6,7 @@ import { adminService } from '../services/adminService'
 
 export function useAdminPortal() {
   const { user } = useAuth()
-  const browserOnlyAdmin = isDemoAuthEnabled || user?.authType === 'local-admin'
+  const browserOnlyAdmin = isDemoAuthEnabled
   const [data, setData] = useState(() => browserOnlyAdmin ? readAdminPortal(user) : { ...readAdminPortal(null), candidates: [], recruiters: [], companies: [], jobs: [], applications: [], interviews: [], talentPool: [], deletionRequests: [], auditLogs: [] })
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(!browserOnlyAdmin)
@@ -14,7 +14,24 @@ export function useAdminPortal() {
   useEffect(() => {
     if (browserOnlyAdmin) return undefined
     let active = true
-    adminService.dashboard().then(result => { if (active) setStats(result.stats) }).catch(requestError => { if (active) setError(requestError.userMessage || 'Could not load admin metrics.') }).finally(() => { if (active) setLoading(false) })
+    setError('')
+    Promise.all([adminService.dashboard(), adminService.overview()])
+      .then(([dashboard, overview]) => {
+        if (!active) return
+        setStats(dashboard.stats)
+        const formatDate = (value, options = { year: 'numeric', month: 'short', day: 'numeric' }) => value ? new Date(value).toLocaleDateString(undefined, options) : '—'
+        setData(current => ({
+          ...current,
+          candidates: (overview.candidates || []).map(item => ({ ...item, joined: formatDate(item.joined), createdAt: item.joined })),
+          recruiters: (overview.recruiters || []).map(item => ({ ...item, joined: formatDate(item.joined), createdAt: item.joined })),
+          companies: overview.companies || [],
+          jobs: (overview.jobs || []).map(item => ({ ...item, postedAt: item.posted, posted: formatDate(item.posted), deadline: formatDate(item.deadline), createdAt: item.posted })),
+          applications: (overview.applications || []).map(item => ({ ...item, appliedAt: item.date, date: formatDate(item.date), updatedAt: item.updatedAt || item.date })),
+          interviews: (overview.interviews || []).map(item => ({ ...item, createdAt: item.createdAt, date: formatDate(item.date, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })),
+        }))
+      })
+      .catch(requestError => { if (active) setError(requestError.userMessage || 'Could not load admin records. Check the backend connection and admin access.') })
+      .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [browserOnlyAdmin, user?.id, user?.email])
   const update = useCallback(change => {

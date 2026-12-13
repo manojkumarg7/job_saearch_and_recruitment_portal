@@ -17,6 +17,7 @@ const readDemoSession = () => {
   }
 }
 const readLocalAdminSession = () => {
+  if (!isDemoAuthEnabled) return null
   try {
     const session = JSON.parse(sessionStorage.getItem(LOCAL_ADMIN_SESSION_KEY) || 'null')
     return session?.authType === 'local-admin' && session.role === 'Admin' ? session : null

@@ -16,6 +16,24 @@ export async function authMiddleware(req, res, next) {
   if (!process.env.JWT_SECRET) return res.status(503).json({ message: 'Authentication is not configured on the server.' })
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { issuer: 'artizent-api', audience: 'artizent-client' })
+    if (payload.staticAdmin === true) {
+      const configuredAdminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
+      if (
+        payload.role !== 'admin' || payload.sub !== 'static-admin' || !configuredAdminEmail || !process.env.ADMIN_PASSWORD ||
+        payload.adminEmail !== configuredAdminEmail
+      ) {
+        res.clearCookie('artizent_session', clearSessionCookieOptions())
+        return res.status(401).json({ message: 'The Admin session is no longer configured. Sign in again.' })
+      }
+      req.user = {
+        _id: 'static-admin',
+        fullName: process.env.ADMIN_NAME || 'Artizent Admin',
+        email: configuredAdminEmail,
+        role: 'admin',
+        isActive: true,
+      }
+      return next()
+    }
     const Account = accountModels[payload.role]
     let user = Account ? await Account.findById(payload.sub) : null
     if (!user) user = await User.findById(payload.sub)
