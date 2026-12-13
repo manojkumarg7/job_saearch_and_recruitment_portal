@@ -5,7 +5,13 @@ const candidateProfileSchema = new mongoose.Schema({
   skills: { type: [String], default: [] },
   experience: { type: Number, min: 0, default: 0 },
   currentCompany: { type: String, trim: true, default: '' },
+  previousCompany: { type: String, trim: true, default: '' },
   currentDesignation: { type: String, trim: true, default: '' },
+  industry: { type: String, trim: true, default: '' },
+  employmentType: { type: String, trim: true, default: '' },
+  headline: { type: String, trim: true, maxlength: 180, default: '' },
+  about: { type: String, trim: true, maxlength: 5000, default: '' },
+  expectedSalary: { type: String, trim: true, default: '' },
   currentCTC: { type: Number, min: 0 },
   expectedCTC: { type: Number, min: 0 },
   noticePeriod: { type: String, trim: true, default: '' },
@@ -13,7 +19,9 @@ const candidateProfileSchema = new mongoose.Schema({
   preferredLocations: { type: [String], default: [] },
   education: { type: [String], default: [] },
   resume: { type: String, default: '' },
+  resumeName: { type: String, trim: true, maxlength: 255, default: '' },
   profileCompletion: { type: Number, min: 0, max: 100, default: 0 },
+  talentPoolConsent: { type: Boolean, default: false },
 }, { _id: false })
 
 const recruiterProfileSchema = new mongoose.Schema({

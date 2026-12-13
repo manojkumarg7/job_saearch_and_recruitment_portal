@@ -17,7 +17,7 @@ export default function WorkspacePage({ path, notify }) {
   if (path === '/candidate/profile') return <Profile notify={notify} />
   if (path === '/recruiter/candidates') return <RecruiterCandidateSearch notify={notify} />
   if (path === '/recruiter/applications') return <RecruiterApplications notify={notify} />
-  if (path === '/recruiter/shortlisted') return <RecruiterShortlisted />
+  if (path === '/recruiter/shortlisted') return <RecruiterShortlisted notify={notify} />
   if (path === '/recruiter/talent-pool') return <RecruiterTalentPool notify={notify} />
   if (path === '/recruiter/interviews') return <RecruiterInterviews notify={notify} />
   if (path === '/recruiter/reports') return <RecruiterReports />

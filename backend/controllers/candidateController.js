@@ -3,14 +3,22 @@ import Interview from '../models/Interview.js'
 import Recruiter from '../models/Recruiter.js'
 import Admin from '../models/Admin.js'
 import User from '../models/User.js'
+import { candidateProfileCompletion } from '../utils/candidateProfileCompletion.js'
 
 const safeCandidate = (user) => ({
   id: String(user._id), fullName: user.fullName, name: user.fullName, email: user.email, phone: user.phone,
   role: user.role, candidateProfile: user.candidateProfile, createdAt: user.createdAt,
 })
 
-export async function getCandidateProfile(req, res) {
-  return res.json({ user: safeCandidate(req.user) })
+export async function getCandidateProfile(req, res, next) {
+  try {
+    const completion = candidateProfileCompletion(req.user)
+    if (req.user.candidateProfile.profileCompletion !== completion) {
+      req.user.candidateProfile.profileCompletion = completion
+      await req.user.save()
+    }
+    return res.json({ user: safeCandidate(req.user) })
+  } catch (error) { next(error) }
 }
 
 export async function updateCandidateProfile(req, res, next) {
@@ -25,12 +33,13 @@ export async function updateCandidateProfile(req, res, next) {
     }
     if (fullName || name) req.user.fullName = String(fullName || name).trim()
     if (phone !== undefined) req.user.phone = String(phone).trim()
-    const allowed = ['skills', 'experience', 'currentCompany', 'previousCompany', 'currentDesignation', 'industry', 'employmentType', 'headline', 'about', 'currentCTC', 'expectedCTC', 'expectedSalary', 'noticePeriod', 'location', 'preferredLocations', 'education', 'resume', 'talentPoolConsent']
+    const allowed = ['skills', 'experience', 'currentCompany', 'previousCompany', 'currentDesignation', 'industry', 'employmentType', 'headline', 'about', 'currentCTC', 'expectedCTC', 'expectedSalary', 'noticePeriod', 'location', 'preferredLocations', 'education', 'resume', 'resumeName', 'talentPoolConsent']
     for (const key of allowed) {
       if (profile[key] === undefined) continue
       req.user.candidateProfile[key] = profile[key]
     }
     if (typeof req.user.candidateProfile.education === 'string') req.user.candidateProfile.education = [req.user.candidateProfile.education]
+    req.user.candidateProfile.profileCompletion = candidateProfileCompletion(req.user)
     await req.user.save()
     return res.json({ user: safeCandidate(req.user) })
   } catch (error) { next(error) }

@@ -4,6 +4,7 @@ import Admin from '../models/Admin.js'
 import User from '../models/User.js'
 import generateToken from '../utils/generateToken.js'
 import { clearSessionCookieOptions, sessionCookieOptions } from '../utils/sessionCookieOptions.js'
+import { candidateProfileCompletion } from '../utils/candidateProfileCompletion.js'
 
 const roles = new Set(['candidate', 'recruiter'])
 const accountModels = { candidate: Candidate, recruiter: Recruiter, admin: Admin }
@@ -40,7 +41,9 @@ export async function register(req, res, next) {
       education: Array.isArray(candidateProfile?.education) ? candidateProfile.education : [],
       preferredLocations: Array.isArray(candidateProfile?.preferredLocations) ? candidateProfile.preferredLocations : [],
       resume: String(candidateProfile?.resume || ''),
+      resumeName: String(candidateProfile?.resumeName || ''),
     } : undefined
+    if (normalizedCandidateProfile) normalizedCandidateProfile.profileCompletion = candidateProfileCompletion({ fullName: displayName, email: normalizedEmail, phone, candidateProfile: normalizedCandidateProfile })
     const normalizedRecruiterProfile = accountRole === 'recruiter' ? {
       ...(recruiterProfile || {}),
       company: String(recruiterProfile?.company || recruiterProfile?.companyName || '').trim(),

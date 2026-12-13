@@ -64,14 +64,20 @@ export async function updateApplicationStatus(req, res, next) {
     if (req.user.role !== 'admin' && String(application.recruiterId) !== String(req.user._id)) return res.status(403).json({ message: 'You can update applications for your jobs only.' })
     const { status, recruiterNotes, rejectionReason } = req.body || {}
     if (!statuses.has(status)) return res.status(400).json({ message: 'Choose a valid next application status.' })
-    if (status === 'rejected' && !String(rejectionReason || '').trim()) return res.status(400).json({ message: 'Provide a rejection reason.' })
+    if (status === 'rejected' && application.status !== 'rejected' && !String(rejectionReason || '').trim()) return res.status(400).json({ message: 'Provide a rejection reason.' })
+    const statusChanged = application.status !== status
     application.status = status
     if (recruiterNotes !== undefined) application.recruiterNotes = String(recruiterNotes).slice(0, 5000)
     if (rejectionReason !== undefined) application.rejectionReason = String(rejectionReason).slice(0, 2000)
     await application.save()
     const job = await Job.findById(application.jobId).select('title')
-    try { await createNotification({ userId: application.candidateId, userRole: 'candidate', type: 'status', title: 'Application status updated', message: `Your application for ${job?.title || 'a job'} is now ${status.replaceAll('_', ' ')}.`, href: '/candidate/applications' }) }
-    catch (notificationError) { console.warn('Could not save candidate status notification:', notificationError.message) }
+    if (statusChanged) {
+      const message = status === 'rejected'
+        ? `Your application for ${job?.title || 'a job'} was not selected. Reason shared by the recruiter: ${application.rejectionReason}.`
+        : `Your application for ${job?.title || 'a job'} is now ${status.replaceAll('_', ' ')}.`
+      try { await createNotification({ userId: application.candidateId, userRole: 'candidate', type: 'status', title: 'Application status updated', message, href: '/candidate/applications' }) }
+      catch (notificationError) { console.warn('Could not save candidate status notification:', notificationError.message) }
+    }
     return res.json({ application })
   } catch (error) { next(error) }
 }

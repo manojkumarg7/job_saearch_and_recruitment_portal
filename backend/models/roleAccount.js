@@ -19,6 +19,7 @@ const candidateProfileSchema = new mongoose.Schema({
   preferredLocations: { type: [String], default: [] },
   education: { type: [String], default: [] },
   resume: { type: String, default: '' },
+  resumeName: { type: String, trim: true, maxlength: 255, default: '' },
   profileCompletion: { type: Number, min: 0, max: 100, default: 0 },
   talentPoolConsent: { type: Boolean, default: false },
 }, { _id: false })

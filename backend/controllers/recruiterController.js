@@ -1,8 +1,10 @@
 import Candidate from '../models/Candidate.js'
+import mongoose from 'mongoose'
 import Job from '../models/Job.js'
 import Application from '../models/Application.js'
 import Interview from '../models/Interview.js'
 import JobLike from '../models/JobLike.js'
+import RecruiterShortlist from '../models/RecruiterShortlist.js'
 
 const companyProfileFor = (user) => ({
   name: user.recruiterProfile?.companyName || user.recruiterProfile?.company || '',
@@ -56,6 +58,52 @@ export async function searchCandidates(req, res, next) {
       Candidate.countDocuments(filter),
     ])
     return res.json({ candidates, pagination: { page, limit, total, pages: Math.ceil(total / limit) } })
+  } catch (error) { next(error) }
+}
+
+export async function getRecruiterCandidate(req, res, next) {
+  try {
+    const { candidateId } = req.params
+    if (!mongoose.isValidObjectId(candidateId)) return res.status(400).json({ message: 'Invalid candidate ID.' })
+    const candidate = await Candidate.findOne({ _id: candidateId, role: 'candidate', isActive: true })
+      .select('fullName email phone candidateProfile createdAt updatedAt')
+      .lean()
+    if (!candidate) return res.status(404).json({ message: 'Candidate profile not found.' })
+    return res.json({ candidate })
+  } catch (error) { next(error) }
+}
+
+export async function listShortlistedCandidates(req, res, next) {
+  try {
+    const owner = req.user.role === 'admin' && req.query.recruiterId ? req.query.recruiterId : req.user._id
+    const records = await RecruiterShortlist.find({ recruiterId: owner }).select('candidateId createdAt').sort({ createdAt: -1 }).populate('candidateId', 'fullName email phone candidateProfile createdAt')
+    const candidates = records.map((record) => record.candidateId).filter(Boolean)
+    return res.json({ candidateIds: candidates.map((candidate) => String(candidate._id)), candidates })
+  } catch (error) { next(error) }
+}
+
+export async function shortlistCandidate(req, res, next) {
+  try {
+    const { candidateId } = req.params
+    if (!mongoose.isValidObjectId(candidateId)) return res.status(400).json({ message: 'Invalid candidate ID.' })
+    const candidate = await Candidate.findOne({ _id: candidateId, role: 'candidate', isActive: true }).select('_id')
+    if (!candidate) return res.status(404).json({ message: 'Active candidate not found.' })
+    const recruiterId = req.user._id
+    const existing = await RecruiterShortlist.findOne({ recruiterId, candidateId }).select('_id')
+    if (!existing) {
+      try { await RecruiterShortlist.create({ recruiterId, candidateId }) }
+      catch (error) { if (error?.code !== 11000) throw error }
+    }
+    return res.status(200).json({ shortlisted: true, candidateId: String(candidateId) })
+  } catch (error) { next(error) }
+}
+
+export async function removeShortlistedCandidate(req, res, next) {
+  try {
+    const { candidateId } = req.params
+    if (!mongoose.isValidObjectId(candidateId)) return res.status(400).json({ message: 'Invalid candidate ID.' })
+    await RecruiterShortlist.deleteOne({ recruiterId: req.user._id, candidateId })
+    return res.json({ shortlisted: false, candidateId: String(candidateId) })
   } catch (error) { next(error) }
 }
 

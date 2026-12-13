@@ -24,9 +24,9 @@ const profileFromAccount = (account = {}) => {
   return {
     name: account.fullName || account.name || '', email: account.email || '', phone: account.phone || '', location: profile.location || '',
     headline: profile.headline || '', about: profile.about || '', skills: profile.skills || [], experience: profile.experience ? `${profile.experience} years` : '',
-    education: Array.isArray(profile.education) ? profile.education.join(', ') : profile.education || '', resumeName: profile.resume ? 'Resume uploaded' : '', resumeData: profile.resume || '',
+    education: Array.isArray(profile.education) ? profile.education.join(', ') : profile.education || '', resumeName: profile.resumeName || (profile.resume ? 'Resume uploaded' : ''), resumeData: profile.resume || '',
     currentCompany: profile.currentCompany || '', designation: profile.currentDesignation || '', preferredLocations: profile.preferredLocations || [],
-    expectedSalary: profile.expectedSalary || '', noticePeriod: profile.noticePeriod || '',
+    expectedSalary: profile.expectedSalary || '', noticePeriod: profile.noticePeriod || '', profileCompletion: profile.profileCompletion || 0,
   }
 }
 
@@ -36,7 +36,7 @@ const profileToPayload = (profile) => ({
   education: Array.isArray(profile.education) ? profile.education : String(profile.education || '').split(',').map((item) => item.trim()).filter(Boolean),
   preferredLocations: profile.preferredLocations || [], location: profile.location || '', headline: profile.headline || '', about: profile.about || '',
   currentCompany: profile.currentCompany || '', currentDesignation: profile.designation || '', expectedSalary: profile.expectedSalary || '',
-  noticePeriod: profile.noticePeriod || '', resume: profile.resumeData || '',
+  noticePeriod: profile.noticePeriod || '', resume: profile.resumeData || '', resumeName: profile.resumeName || '',
 })
 
 export function useCandidatePortal() {

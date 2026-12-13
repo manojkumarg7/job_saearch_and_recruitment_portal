@@ -11,15 +11,19 @@ import { mapNotification, notificationService } from '../../notifications/servic
 
 const fromStatus = (value = '') => value.split('_').map((part) => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ')
 const toStatus = (value = '') => value.toLowerCase().replaceAll(' ', '_')
-const mapCandidate = (user = {}) => {
+export const mapCandidate = (user = {}) => {
   const profile = user.candidateProfile || {}
   return {
     id: String(user._id || user.id), name: user.fullName || user.name || 'Candidate',
+    email: user.email || '', phone: user.phone || '', headline: profile.headline || '', about: profile.about || '',
     designation: profile.currentDesignation || '', experience: `${profile.experience || 0} years`, currentCompany: profile.currentCompany || '', previousCompany: profile.previousCompany || '',
     location: profile.location || '', preferredLocation: (profile.preferredLocations || []).join(' · '), skills: profile.skills || [],
-    currentCtc: profile.currentCTC ? `$${profile.currentCTC}` : '', expectedCtc: profile.expectedCTC ? `$${profile.expectedCTC}` : '', industry: profile.industry || '', employmentType: profile.employmentType || '',
+    preferredLocations: profile.preferredLocations || [], expectedSalary: profile.expectedSalary || (profile.expectedCTC != null ? `$${profile.expectedCTC}` : ''),
+    currentCtc: profile.currentCTC != null ? `$${profile.currentCTC}` : '', expectedCtc: profile.expectedCTC != null ? `$${profile.expectedCTC}` : '', industry: profile.industry || '', employmentType: profile.employmentType || '',
     noticePeriod: profile.noticePeriod || '', education: (profile.education || []).join?.(', ') || profile.education || '',
-    resumeName: profile.resume ? 'Resume uploaded' : 'No resume uploaded', consent: Boolean(profile.talentPoolConsent), score: '—', color: 'violet', initials: (user.fullName || 'C').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
+    resumeName: profile.resume ? `${user.fullName || 'Candidate'} resume` : 'No resume uploaded', resumeData: profile.resume || '', consent: Boolean(profile.talentPoolConsent),
+    updatedAt: user.updatedAt || '', updatedDays: user.updatedAt ? Math.max(0, Math.floor((Date.now() - new Date(user.updatedAt).getTime()) / 86400000)) : 0,
+    score: '—', color: 'violet', initials: (user.fullName || 'C').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
   }
 }
 const mapApplication = (item = {}) => {
@@ -62,17 +66,19 @@ export function useRecruiterPortal() {
     setLoading(true)
     setError('')
     try {
-      const [jobsResult, applicationsResult, interviewsResult, candidatesResult, companyResult, notificationsResult] = await Promise.all([
+      const [jobsResult, applicationsResult, interviewsResult, candidatesResult, companyResult, notificationsResult, shortlistResult] = await Promise.all([
         recruiterService.getJobs({ limit: 100 }), recruiterService.listApplications({ limit: 100 }),
-        interviewService.list({ limit: 100 }), recruiterService.getCandidates({ limit: 100 }), recruiterService.getCompanyProfile(), notificationService.list(),
+        interviewService.list({ limit: 100 }), recruiterService.getCandidates({ limit: 100 }), recruiterService.getCompanyProfile(), notificationService.list(), recruiterService.getShortlist(),
       ])
       const applications = (applicationsResult.applications || []).map(mapApplication)
       const candidateMap = new Map((candidatesResult.candidates || []).map((candidate) => [String(candidate._id), mapCandidate(candidate)]))
+      ;(shortlistResult.candidates || []).forEach((candidate) => candidateMap.set(String(candidate._id), mapCandidate(candidate)))
       applications.forEach((application) => { if (application.candidate) candidateMap.set(application.candidateId, application.candidate) })
       setData((current) => ({
         ...current,
         jobs: (jobsResult.jobs || []).map(mapJob), applications,
         interviews: (interviewsResult.interviews || []).map(mapInterview), candidates: [...candidateMap.values()],
+        shortlist: shortlistResult.candidateIds || [],
         company: companyResult.company,
         notifications: (notificationsResult.notifications || []).map(mapNotification),
       }))
@@ -159,10 +165,24 @@ export function useRecruiterPortal() {
       const details = { ...(changes.note !== undefined ? { recruiterNotes: changes.note } : {}), ...(changes.rejectionReason !== undefined ? { rejectionReason: changes.rejectionReason } : {}) }
       const result = await applicationService.updateStatus(applicationId, status, details)
       const mapped = mapApplication(result.application)
-      setData((current) => ({ ...current, applications: current.applications.map((item) => item.id === applicationId ? { ...item, ...mapped, ...changes } : item) }))
+      if (status === 'shortlisted' && mapped.candidateId && !data.shortlist.includes(mapped.candidateId)) {
+        await recruiterService.shortlistCandidate(mapped.candidateId)
+      }
+      setData((current) => ({ ...current,
+        applications: current.applications.map((item) => item.id === applicationId ? { ...item, ...mapped, ...changes } : item),
+        shortlist: status === 'shortlisted' && mapped.candidateId && !current.shortlist.includes(mapped.candidateId) ? [...current.shortlist, mapped.candidateId] : current.shortlist,
+      }))
       return mapped
     }
-    update((current) => ({ ...current, applications: current.applications.map((item) => item.id === applicationId ? { ...item, ...changes } : item) }))
+    update((current) => {
+      const application = current.applications.find((item) => item.id === applicationId)
+      const shouldShortlist = changes.status === 'Shortlisted' && application?.candidateId
+      return {
+        ...current,
+        applications: current.applications.map((item) => item.id === applicationId ? { ...item, ...changes } : item),
+        shortlist: shouldShortlist && !current.shortlist.includes(application.candidateId) ? [...current.shortlist, application.candidateId] : current.shortlist,
+      }
+    })
   }
 
   const scheduleInterview = async (form) => {
@@ -182,7 +202,15 @@ export function useRecruiterPortal() {
     await refresh()
   }
 
-  const toggleShortlist = (candidateId) => update((current) => ({ ...current, shortlist: current.shortlist.includes(candidateId) ? current.shortlist.filter((id) => id !== candidateId) : [...current.shortlist, candidateId] }))
+  const toggleShortlist = async (candidateId) => {
+    const removing = data.shortlist.includes(candidateId)
+    if (!isDemoAuthEnabled) {
+      if (removing) await recruiterService.removeShortlistedCandidate(candidateId)
+      else await recruiterService.shortlistCandidate(candidateId)
+    }
+    update((current) => ({ ...current, shortlist: removing ? current.shortlist.filter((id) => id !== candidateId) : current.shortlist.includes(candidateId) ? current.shortlist : [...current.shortlist, candidateId] }))
+    return !removing
+  }
   const addToTalentPool = (candidateId) => update((current) => {
     const candidate = current.candidates.find((item) => item.id === candidateId)
     if (!candidate?.consent || current.talentPool.some((item) => item.candidateId === candidateId)) return current

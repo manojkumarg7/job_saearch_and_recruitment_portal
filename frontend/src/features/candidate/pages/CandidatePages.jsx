@@ -11,7 +11,11 @@ import { JobCard } from '../../jobs/pages/JobPages'
 import { DataPagination, useDataPagination } from '../../../components/common/DataPagination'
 
 const initials = (name = '') => name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'AM'
-const completionFor = (profile) => Math.round(['name', 'email', 'phone', 'headline', 'about', 'skills', 'experience', 'education', 'resumeName'].filter(key => Array.isArray(profile[key]) ? profile[key].length : String(profile[key] || '').trim()).length / 9 * 100)
+const completionFor = (profile) => {
+  const fields = [profile.name, profile.email, profile.phone, profile.headline, profile.about, profile.skills, Number.parseFloat(profile.experience) > 0, profile.education, profile.resumeData || profile.resumeName]
+  const complete = fields.filter(value => Array.isArray(value) ? value.length > 0 : typeof value === 'boolean' ? value : String(value ?? '').trim().length > 0).length
+  return Math.round((complete / fields.length) * 100)
+}
 
 export function CandidateDashboard() {
   const portal = useCandidatePortal()

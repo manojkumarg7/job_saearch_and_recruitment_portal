@@ -38,7 +38,7 @@ function PortalShell({ user, signOut, children, role }) {
       <div className="candidate-nav-actions">{role !== 'Admin' && <NotificationBell href={`/${roleKey}/notifications`} />}<AccountMenu user={user} role={role} signOut={signOut} /><button className="candidate-menu-toggle" onClick={() => setOpen(value => !value)} aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open}>{open ? <X size={20} /> : <Menu size={20} />}</button></div>
     </header>
     {open && <button className="candidate-nav-scrim" onClick={() => setOpen(false)} aria-label="Close navigation" />}
-    <main className="candidate-scroll-area"><div className={`candidate-demo-banner ${role === 'Admin' ? 'admin-preview-banner' : ''}`}><span>{banner[0]}</span> {banner[1]}</div><div className="page-content">{children}</div></main>
+    <main className="candidate-scroll-area">{role !== 'Admin' && <div className="candidate-demo-banner"><span>{banner[0]}</span> {banner[1]}</div>}<div className="page-content">{children}</div></main>
   </div>
 }
 

@@ -45,7 +45,7 @@ export async function listInterviews(req, res, next) {
     if (req.query.status) filter.status = req.query.status
     const [interviews, total] = await Promise.all([
       Interview.find(filter).sort({ scheduledDate: 1 }).skip((page - 1) * limit).limit(limit)
-        .populate('applicationId', 'status recruiterNotes')
+        .populate({ path: 'applicationId', select: 'status recruiterNotes jobId', populate: { path: 'jobId', select: 'title companyName' } })
         .populate('candidateId', 'fullName email')
         .populate('recruiterId', 'fullName recruiterProfile.companyName'),
       Interview.countDocuments(filter),
