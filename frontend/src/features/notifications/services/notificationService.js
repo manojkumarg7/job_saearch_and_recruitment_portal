@@ -1,11 +1,11 @@
-import apiClient from '../../../services/apiClient'
+import apiClient, { cachedGet } from '../../../services/apiClient'
 
 let requestCache = null
 let cacheAt = 0
 export const notificationService = {
   list: (params) => {
     if (!params && requestCache && Date.now() - cacheAt < 5000) return requestCache
-    const request = apiClient.get('/notifications', { params }).then(({ data }) => data)
+    const request = cachedGet('/notifications', { params }).then(({ data }) => data)
     if (!params) { requestCache = request; cacheAt = Date.now() }
     return request
   },

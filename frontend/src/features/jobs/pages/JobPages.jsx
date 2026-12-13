@@ -9,6 +9,7 @@ import { useCandidatePortal } from '../../candidate/hooks/useCandidatePortal'
 import { jobService } from '../services/jobService'
 import { mapJob } from '../services/jobAdapter'
 import { isDemoAuthEnabled } from '../../auth/services/authService'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 export function JobListing({
   notify
@@ -19,6 +20,7 @@ export function JobListing({
   const [saved, setSaved] = useState([]);
   const [liveJobs, setLiveJobs] = useState(isDemoAuthEnabled ? jobs : []);
   const [loading, setLoading] = useState(!isDemoAuthEnabled);
+  const showLoading = useDelayedLoading(loading)
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
     if (isDemoAuthEnabled) return undefined;
@@ -30,7 +32,7 @@ export function JobListing({
     return () => { active = false; };
   }, [query, location, filter]);
   const filtered = liveJobs.filter(j => (j.title + j.company + j.location + (j.tags || []).join(' ')).toLowerCase().includes(query.toLowerCase()) && (filter === 'All jobs' || filter === 'Remote' ? filter !== 'Remote' || String(j.workMode).toLowerCase().includes('remote') : j.type === filter));
-  return <div className="listing-page"><div className="page-heading"><div><div className="overline">CAREER OPPORTUNITIES</div><h1>Find your next role</h1><p>Curated opportunities at teams building the future.</p></div><span className="muted-count">{filtered.length} open roles</span></div><div className="job-searchbar"><div><Search size={19} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Job title, skill, or company" /></div><span /><div><Building2 size={18} /><input value={location} onChange={e => setLocation(e.target.value)} placeholder="City, state, or remote" /></div><button className="button primary" onClick={() => notify?.('Search updated.')}><Search size={16} /> Search jobs</button></div><div className="filter-row"><span className="filter-label"><Filter size={15} /> Filters</span>{['All jobs', 'Full-time', 'Contract', 'Remote'].map(f => <button key={f} className={`filter-chip ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>{f}</button>)}<button className="sort-button">Most relevant <ChevronDown size={14} /></button></div><div className="jobs-layout"><section className="jobs-results"><p className="results-label">Showing <b>{filtered.length} opportunities</b></p>{loading ? <p role="status">Loading jobs…</p> : loadError ? <EmptyState title="Jobs could not be loaded" body={loadError} /> : filtered.length ? filtered.map(j => <JobRow key={j.id} job={j} saved={saved.includes(j.id)} onSave={() => {
+  return <div className="listing-page"><div className="page-heading"><div><div className="overline">CAREER OPPORTUNITIES</div><h1>Find your next role</h1><p>Curated opportunities at teams building the future.</p></div><span className="muted-count">{filtered.length} open roles</span></div><div className="job-searchbar"><div><Search size={19} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Job title, skill, or company" /></div><span /><div><Building2 size={18} /><input value={location} onChange={e => setLocation(e.target.value)} placeholder="City, state, or remote" /></div><button className="button primary" onClick={() => notify?.('Search updated.')}><Search size={16} /> Search jobs</button></div><div className="filter-row"><span className="filter-label"><Filter size={15} /> Filters</span>{['All jobs', 'Full-time', 'Contract', 'Remote'].map(f => <button key={f} className={`filter-chip ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>{f}</button>)}<button className="sort-button">Most relevant <ChevronDown size={14} /></button></div><div className="jobs-layout"><section className="jobs-results"><p className="results-label">Showing <b>{filtered.length} opportunities</b></p>{showLoading ? <p role="status">Loading jobs…</p> : loadError ? <EmptyState title="Jobs could not be loaded" body={loadError} /> : filtered.length ? filtered.map(j => <JobRow key={j.id} job={j} saved={saved.includes(j.id)} onSave={() => {
           setSaved(saved.includes(j.id) ? saved.filter(x => x !== j.id) : [...saved, j.id]);
           notify(saved.includes(j.id) ? 'Job removed from saved jobs.' : 'Job saved to your list.');
         }} />) : <EmptyState title="No matching jobs" body="Try a different search or clear your filters." />}</section><aside className="listing-aside"><div className="aside-card spotlight"><span className="spotlight-icon"><Sparkles size={17} /></span><div className="overline">A BETTER MATCH</div><h3>Make your next move count.</h3><p>Create a profile and get matched with roles that fit your skills, goals, and the way you want to work.</p><Link className="button primary full" to="/register">Create your profile <ChevronRight size={15} /></Link><div className="aside-foot"><ShieldCheck size={14} /> Always free for job seekers</div></div><div className="aside-card"><div className="aside-heading"><b>Hiring teams to watch</b><a href="#all">See all</a></div>{[['L', 'Linear', 'Design-forward tools'], ['▲', 'Vercel', 'The frontend cloud'], ['N', 'Notion', 'One workspace. Zero limits.']].map(([m, n, d]) => <div className="watch-row" key={n}><span className="company-mark violet">{m}</span><span><b>{n}</b><small>{d}</small></span><ChevronRight size={15} /></div>)}</div></aside></div></div>;
@@ -52,6 +54,7 @@ export function JobDetails({ notify }) {
   const { markRecentlyViewed } = portal;
   const [job, setJob] = useState(() => isDemoAuthEnabled ? candidatePortalJobs.find(j => j.id === id) || null : null);
   const [loading, setLoading] = useState(!isDemoAuthEnabled);
+  const showLoading = useDelayedLoading(loading)
   const [applying, setApplying] = useState(false);
   const [engagementBusy, setEngagementBusy] = useState(false);
   useEffect(() => {
@@ -63,7 +66,7 @@ export function JobDetails({ notify }) {
   useEffect(() => {
     if (job?.id) queueMicrotask(() => markRecentlyViewed(job.id))
   }, [job?.id, markRecentlyViewed])
-  if (loading) return <div role="status" className="detail-page">Loading job…</div>;
+  if (loading && showLoading) return <div role="status" className="detail-page">Loading job…</div>;
   if (!job) return <div className="detail-page"><Link className="back-link" to="/jobs">← Back to jobs</Link><EmptyState title="Job not found" body="This role may have closed or is no longer available." /></div>;
   const isSaved = portal.savedJobIds.includes(String(job.id));
   const isLiked = portal.likedJobIds.includes(String(job.id)) || Boolean(job.liked);

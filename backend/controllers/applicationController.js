@@ -49,7 +49,7 @@ export async function recruiterApplications(req, res, next) {
     if (req.query.status) filter.status = req.query.status
     if (req.query.jobId) filter.jobId = req.query.jobId
     const [applications, total] = await Promise.all([
-      Application.find(filter).sort({ appliedAt: -1 }).skip(skip).limit(limit).populate('candidateId', 'fullName email phone candidateProfile').populate('jobId', 'title companyName location').populate('recruiterId', 'fullName'),
+      Application.find(filter).sort({ appliedAt: -1 }).skip(skip).limit(limit).populate('candidateId', 'fullName email phone candidateProfile.headline candidateProfile.currentDesignation candidateProfile.experience candidateProfile.currentCompany candidateProfile.location candidateProfile.skills candidateProfile.resumeName candidateProfile.talentPoolConsent').populate('jobId', 'title companyName location').populate('recruiterId', 'fullName'),
       Application.countDocuments(filter),
     ])
     return res.json({ applications, pagination: { page, limit, total, pages: Math.ceil(total / limit) } })

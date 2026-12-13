@@ -7,8 +7,10 @@ import { recruiterService } from '../services/recruiterService'
 import { StatusBadge } from '../../../components/dashboard/StatusBadge'
 import StatsCard from '../../../components/dashboard/StatsCard'
 import { EmptyState } from '../../../components/common/EmptyState'
-import { DataPagination, useDataPagination } from '../../../components/common/DataPagination'
+import { DataPagination } from '../../../components/common/DataPagination'
+import { useDataPagination } from '../../../components/common/useDataPagination'
 import { isDemoAuthEnabled } from '../../auth/services/authService'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 const statusOptions = ['Applied', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected']
 const filterText = value => String(value ?? '').trim().toLowerCase()
@@ -76,6 +78,7 @@ export function RecruiterManageJobs({ notify }) {
   const [filter, setFilter] = useState('All')
   const [likesPanel, setLikesPanel] = useState(null)
   const [likesLoading, setLikesLoading] = useState(false)
+  const showLikesLoading = useDelayedLoading(likesLoading)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const jobs = portal.jobs.filter(job => `${job.title} ${job.company} ${job.location}`.toLowerCase().includes(query.toLowerCase()) && (filter === 'All' || job.status === filter))
@@ -111,7 +114,7 @@ export function RecruiterManageJobs({ notify }) {
   return <>
     <div className="page-heading"><div><div className="overline">YOUR OPEN ROLES</div><h1>Manage jobs</h1><p>Review drafts, update postings and track applicants by role.</p></div><Link className="button primary" to="/recruiter/jobs/create"><Plus size={16} /> Post a job</Link></div>
     <div className="candidate-stats compact-stats recruiter-job-stats">{[['Active jobs', portal.jobs.filter(job => job.status === 'Active').length, BriefcaseBusiness], ['Drafts', portal.jobs.filter(job => job.status === 'Draft').length, FileText], ['Applications', portal.applications.length, Users], ['Total likes', portal.jobs.reduce((sum, job) => sum + (job.likeCount || 0), 0), Heart], ['Closed', portal.jobs.filter(job => job.status === 'Closed').length, X]].map(([title, value, Icon]) => <div className="stat-card" key={title}><div className="stat-top"><span>{title}</span><Icon size={16} aria-hidden="true" /></div><strong>{value}</strong></div>)}</div>
-    {likesPanel && <section className="panel recruiter-likes-panel"><div className="panel-heading"><div><h2>People who liked {likesPanel.job.title}</h2><p>Only candidate name and public profile details are shown.</p></div><button type="button" className="icon-button" onClick={() => setLikesPanel(null)} aria-label="Close engagement insights"><X size={17} /></button></div>{likesLoading ? <p role="status">Loading engagement…</p> : likesPanel.error ? <EmptyState title="Engagement unavailable" body={likesPanel.error} /> : likesPanel.candidates.length ? likesPanel.candidates.map(candidate => <article className="recruiter-like-candidate" key={candidate.id}><span className="person-avatar violet">{candidate.name.split(' ').map(part => part[0]).join('').slice(0, 2)}</span><div><b>{candidate.name}</b><small>{candidate.designation || 'Candidate'} · {candidate.experience} years · {candidate.location || 'Location not listed'}</small><div className="candidate-job-skills">{candidate.skills.map(skillName => <span key={skillName}>{skillName}</span>)}</div></div><time>{new Date(candidate.likedAt).toLocaleDateString()}</time></article>) : <EmptyState title="No likes yet" body="Candidate interest will appear here when someone likes this role." />}</section>}
+    {likesPanel && <section className="panel recruiter-likes-panel"><div className="panel-heading"><div><h2>People who liked {likesPanel.job.title}</h2><p>Only candidate name and public profile details are shown.</p></div><button type="button" className="icon-button" onClick={() => setLikesPanel(null)} aria-label="Close engagement insights"><X size={17} /></button></div>{showLikesLoading ? <p role="status">Loading engagement…</p> : likesPanel.error ? <EmptyState title="Engagement unavailable" body={likesPanel.error} /> : likesPanel.candidates.length ? likesPanel.candidates.map(candidate => <article className="recruiter-like-candidate" key={candidate.id}><span className="person-avatar violet">{candidate.name.split(' ').map(part => part[0]).join('').slice(0, 2)}</span><div><b>{candidate.name}</b><small>{candidate.designation || 'Candidate'} · {candidate.experience} years · {candidate.location || 'Location not listed'}</small><div className="candidate-job-skills">{candidate.skills.map(skillName => <span key={skillName}>{skillName}</span>)}</div></div><time>{new Date(candidate.likedAt).toLocaleDateString()}</time></article>) : <EmptyState title="No likes yet" body="Candidate interest will appear here when someone likes this role." />}</section>}
     <section className="panel"><div className="panel-heading recruiter-table-heading"><div><h2>Job postings</h2><p>{portal.jobs.length} roles in your workspace.</p></div><div className="table-controls"><div className="table-search"><Search size={15} /><input value={query} onChange={event => { setQuery(event.target.value); pagination.setPage(1) }} placeholder="Search jobs" /></div><ModernSelect className="recruiter-select" value={filter} onChange={event => { setFilter(event.target.value); pagination.setPage(1) }}><option>All</option><option>Active</option><option>Draft</option><option>Closed</option></ModernSelect></div></div>
       <div className="recruiter-job-list">{jobs.length ? pagination.items.map(job => <article className="recruiter-job-row" key={job.id}><span className="company-mark violet">{job.title[0]}</span><div className="recruiter-job-row-main"><b>{job.title}</b><small>{job.company} · {job.location} · {job.workMode}</small></div><div className="recruiter-job-meta-row"><span className="role-apps">{job.applications} applications</span><StatusBadge status={job.status} /></div><div className="recruiter-job-actions"><button className="button outline compact job-action-likes" onClick={() => showLikes(job)} aria-label={`View ${job.likeCount || 0} likes for ${job.title}`} title={`${job.likeCount || 0} likes`}><Heart size={14} /> <span>{job.likeCount || 0}</span></button><Link className="button outline compact job-action-edit" to={`/recruiter/jobs/edit/${job.id}`} aria-label={`Edit ${job.title}`} title="Edit job"><Pencil size={14} /><span>Edit</span></Link>{job.status === 'Draft' ? <button className="button outline compact job-action-status" onClick={() => setStatus(job, 'Active')} aria-label={`Publish ${job.title}`} title="Publish job"><Check size={14} /><span>Publish</span></button> : job.status === 'Active' ? <button className="button outline compact job-action-status" onClick={() => setStatus(job, 'Closed')} aria-label={`Close ${job.title}`} title="Close job"><X size={14} /><span>Close</span></button> : <button className="button outline compact job-action-status" onClick={() => setStatus(job, 'Active')} aria-label={`Reopen ${job.title}`} title="Reopen job"><BriefcaseBusiness size={14} /><span>Reopen</span></button>}<button className="button outline compact recruiter-delete-button job-action-delete" onClick={() => setPendingDelete(job)} aria-label={`Delete ${job.title}`} title="Delete job"><Trash2 size={15} /></button></div></article>) : <EmptyState title="No job postings found" body="Adjust your search or create a job posting." />}</div><DataPagination page={pagination.page} pageSize={pagination.pageSize} total={pagination.total} onPageChange={pagination.setPage} />
     </section>
@@ -225,21 +228,24 @@ export function RecruiterCandidateSearch({ notify }) {
 export function RecruiterCandidateProfile({ notify }) {
   const { id } = useParams()
   const portal = useRecruiterPortal()
-  const [candidateRecord, setCandidateRecord] = useState(null)
-  const [loadingProfile, setLoadingProfile] = useState(!isDemoAuthEnabled)
+  const [candidateRecord, setCandidateRecord] = useState({ id: '', candidate: null, loading: !isDemoAuthEnabled })
+  const loadingProfile = !isDemoAuthEnabled && (candidateRecord.id !== id || candidateRecord.loading)
+  const showLoadingProfile = useDelayedLoading(loadingProfile)
   useEffect(() => {
-    if (isDemoAuthEnabled) { setLoadingProfile(false); return undefined }
+    if (isDemoAuthEnabled) return undefined
     let active = true
-    setLoadingProfile(true)
     recruiterService.getCandidate(id).then(result => {
-      if (active) setCandidateRecord({ id, candidate: mapCandidate(result.candidate) })
+      if (active) setCandidateRecord({ id, candidate: mapCandidate(result.candidate), loading: false })
     }).catch(error => {
-      if (active) notify?.(error.userMessage || 'Could not load this candidate profile.', 'error')
-    }).finally(() => { if (active) setLoadingProfile(false) })
+      if (active) {
+        setCandidateRecord({ id, candidate: null, loading: false })
+        notify?.(error.userMessage || 'Could not load this candidate profile.', 'error')
+      }
+    })
     return () => { active = false }
-  }, [id])
+  }, [id, notify])
   const candidate = (candidateRecord?.id === id ? candidateRecord.candidate : null) || portal.candidates.find(item => item.id === id)
-  if (!candidate) return <><Link className="back-link" to="/recruiter/candidates">← Back to candidates</Link><div className="panel candidate-profile-loading" role="status">{loadingProfile || portal.loading ? 'Loading candidate profile…' : 'Candidate profile could not be found.'}</div></>
+  if (!candidate) return <><Link className="back-link" to="/recruiter/candidates">← Back to candidates</Link><div className="panel candidate-profile-loading" role="status">{showLoadingProfile || portal.loading ? 'Loading candidate profile…' : 'Candidate profile could not be found.'}</div></>
   const application = portal.applications.find(item => item.candidateId === candidate.id)
   const job = portal.jobs.find(item => item.id === application?.jobId)
   const shortlisted = portal.shortlist.includes(candidate.id)

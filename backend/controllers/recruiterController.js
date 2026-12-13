@@ -6,6 +6,16 @@ import Interview from '../models/Interview.js'
 import JobLike from '../models/JobLike.js'
 import RecruiterShortlist from '../models/RecruiterShortlist.js'
 
+const candidateSummaryFields = [
+  'fullName', 'email', 'phone', 'createdAt', 'updatedAt',
+  'candidateProfile.headline', 'candidateProfile.about', 'candidateProfile.currentDesignation',
+  'candidateProfile.experience', 'candidateProfile.currentCompany', 'candidateProfile.previousCompany',
+  'candidateProfile.location', 'candidateProfile.preferredLocations', 'candidateProfile.skills',
+  'candidateProfile.expectedSalary', 'candidateProfile.currentCTC', 'candidateProfile.expectedCTC',
+  'candidateProfile.industry', 'candidateProfile.employmentType', 'candidateProfile.noticePeriod',
+  'candidateProfile.education', 'candidateProfile.resumeName', 'candidateProfile.talentPoolConsent',
+].join(' ')
+
 const companyProfileFor = (user) => ({
   name: user.recruiterProfile?.companyName || user.recruiterProfile?.company || '',
   website: user.recruiterProfile?.companyWebsite || '',
@@ -54,7 +64,7 @@ export async function searchCandidates(req, res, next) {
     if (req.query.minExperience !== undefined) filter['candidateProfile.experience'] = { $gte: Number(req.query.minExperience) }
     if (req.query.maxExperience !== undefined) filter['candidateProfile.experience'] = { ...filter['candidateProfile.experience'], $lte: Number(req.query.maxExperience) }
     const [candidates, total] = await Promise.all([
-      Candidate.find(filter).select('fullName email phone candidateProfile createdAt').sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Candidate.find(filter).select(candidateSummaryFields).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       Candidate.countDocuments(filter),
     ])
     return res.json({ candidates, pagination: { page, limit, total, pages: Math.ceil(total / limit) } })
@@ -76,7 +86,7 @@ export async function getRecruiterCandidate(req, res, next) {
 export async function listShortlistedCandidates(req, res, next) {
   try {
     const owner = req.user.role === 'admin' && req.query.recruiterId ? req.query.recruiterId : req.user._id
-    const records = await RecruiterShortlist.find({ recruiterId: owner }).select('candidateId createdAt').sort({ createdAt: -1 }).populate('candidateId', 'fullName email phone candidateProfile createdAt')
+    const records = await RecruiterShortlist.find({ recruiterId: owner }).select('candidateId createdAt').sort({ createdAt: -1 }).populate('candidateId', candidateSummaryFields)
     const candidates = records.map((record) => record.candidateId).filter(Boolean)
     return res.json({ candidateIds: candidates.map((candidate) => String(candidate._id)), candidates })
   } catch (error) { next(error) }

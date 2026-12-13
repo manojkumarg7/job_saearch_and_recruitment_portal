@@ -8,7 +8,8 @@ import { isDemoAuthEnabled } from '../../auth/services/authService'
 import { StatusBadge } from '../../../components/dashboard/StatusBadge'
 import StatsCard from '../../../components/dashboard/StatsCard'
 import { JobCard } from '../../jobs/pages/JobPages'
-import { DataPagination, useDataPagination } from '../../../components/common/DataPagination'
+import { DataPagination } from '../../../components/common/DataPagination'
+import { useDataPagination } from '../../../components/common/useDataPagination'
 
 const initials = (name = '') => name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'AM'
 const completionFor = (profile) => {

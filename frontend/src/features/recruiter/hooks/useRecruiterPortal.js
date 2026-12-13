@@ -8,6 +8,7 @@ import { recruiterService } from '../services/recruiterService'
 import { applicationService } from '../../candidate/services/applicationService'
 import { interviewService } from '../../interviews/services/interviewService'
 import { mapNotification, notificationService } from '../../notifications/services/notificationService'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 const fromStatus = (value = '') => value.split('_').map((part) => part ? part[0].toUpperCase() + part.slice(1) : '').join(' ')
 const toStatus = (value = '') => value.toLowerCase().replaceAll(' ', '_')
@@ -21,7 +22,7 @@ export const mapCandidate = (user = {}) => {
     preferredLocations: profile.preferredLocations || [], expectedSalary: profile.expectedSalary || (profile.expectedCTC != null ? `$${profile.expectedCTC}` : ''),
     currentCtc: profile.currentCTC != null ? `$${profile.currentCTC}` : '', expectedCtc: profile.expectedCTC != null ? `$${profile.expectedCTC}` : '', industry: profile.industry || '', employmentType: profile.employmentType || '',
     noticePeriod: profile.noticePeriod || '', education: (profile.education || []).join?.(', ') || profile.education || '',
-    resumeName: profile.resume ? `${user.fullName || 'Candidate'} resume` : 'No resume uploaded', resumeData: profile.resume || '', consent: Boolean(profile.talentPoolConsent),
+    resumeName: profile.resumeName || (profile.resume ? `${user.fullName || 'Candidate'} resume` : 'No resume uploaded'), resumeData: profile.resume || '', consent: Boolean(profile.talentPoolConsent),
     updatedAt: user.updatedAt || '', updatedDays: user.updatedAt ? Math.max(0, Math.floor((Date.now() - new Date(user.updatedAt).getTime()) / 86400000)) : 0,
     score: '—', color: 'violet', initials: (user.fullName || 'C').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
   }
@@ -59,6 +60,7 @@ export function useRecruiterPortal() {
   const { user } = useAuth()
   const [data, setData] = useState(() => isDemoAuthEnabled ? readRecruiterPortal(user) : backendInitial(user))
   const [loading, setLoading] = useState(!isDemoAuthEnabled)
+  const showLoading = useDelayedLoading(loading)
   const [error, setError] = useState('')
 
   const refresh = useCallback(async () => {
@@ -217,5 +219,5 @@ export function useRecruiterPortal() {
     return { ...current, talentPool: [...current.talentPool, { candidateId, consent: true, savedAt: new Date().toLocaleDateString(), retentionUntil: new Date(Date.now() + 365 * 86400000).toLocaleDateString(), feedback: '' }] }
   })
   const removeFromTalentPool = (candidateId) => update((current) => ({ ...current, talentPool: current.talentPool.filter((item) => item.candidateId !== candidateId) }))
-  return { ...data, user, loading, error, refresh, update, saveJob, deleteJob, getJobLikes, saveCompanyProfile, markNotificationRead, markAllNotificationsRead, updateApplication, scheduleInterview, submitInterviewFeedback, toggleShortlist, addToTalentPool, removeFromTalentPool }
+  return { ...data, user, loading: showLoading, error, refresh, update, saveJob, deleteJob, getJobLikes, saveCompanyProfile, markNotificationRead, markAllNotificationsRead, updateApplication, scheduleInterview, submitInterviewFeedback, toggleShortlist, addToTalentPool, removeFromTalentPool }
 }

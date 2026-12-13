@@ -1,11 +1,12 @@
-import apiClient from '../../../services/apiClient'
+import apiClient, { cachedGet } from '../../../services/apiClient'
 import { endpoints } from '../../../services/endpoints'
 
 export const adminService = {
-  dashboard: () => apiClient.get('/admin/dashboard').then(({ data }) => data),
-  overview: () => apiClient.get('/admin/overview').then(({ data }) => data),
-  getUsers: (params) => apiClient.get(endpoints.users, { params }).then(({ data }) => data),
+  dashboard: (params) => cachedGet('/admin/dashboard', { params }).then(({ data }) => data),
+  overview: (params) => cachedGet('/admin/overview', { params }).then(({ data }) => data),
+  getUsers: (params) => cachedGet(endpoints.users, { params }).then(({ data }) => data),
   updateUserStatus: (id, status) => apiClient.patch(`${endpoints.users}/${id}/status`, { status }).then(({ data }) => data),
-  getRecruiters: (params) => apiClient.get(endpoints.recruiters, { params }).then(({ data }) => data),
+  getRecruiters: (params) => cachedGet(endpoints.recruiters, { params }).then(({ data }) => data),
+  updateEntityStatus: (type, id, status) => apiClient.patch(`/admin/entities/${type}/${encodeURIComponent(id)}/status`, { status }).then(({ data }) => data),
   updateRecruiterStatus: (id, status) => apiClient.patch(`${endpoints.recruiters}/${id}/status`, { status }).then(({ data }) => data),
 }

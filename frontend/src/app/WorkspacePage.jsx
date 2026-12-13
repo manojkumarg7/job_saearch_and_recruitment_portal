@@ -1,8 +1,35 @@
+import { lazy } from 'react'
 import { useAuth } from '../features/auth/hooks/useAuth'
-import { Applications, CandidateDashboard, Interviews, Notifications, Profile, RecommendedJobs } from '../features/candidate/pages/CandidatePages'
-import { CandidateJobSearch } from '../features/candidate/pages/CandidateJobSearch'
-import { RecruiterApplications, RecruiterCandidateSearch, RecruiterCompanyProfile, RecruiterDashboard, RecruiterInterviews, RecruiterManageJobs, RecruiterNotifications, RecruiterReports, RecruiterShortlisted, RecruiterTalentPool } from '../features/recruiter/pages/RecruiterPortalPages'
-import { AdminApplications, AdminAuditLogs, AdminDashboard, AdminEntityManagement, AdminInterviews, AdminReports, AdminSettings, AdminTalentPool } from '../features/admin/pages/AdminPortalPages'
+
+const named = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })))
+const CandidatePages = () => import('../features/candidate/pages/CandidatePages')
+const RecruiterPages = () => import('../features/recruiter/pages/RecruiterPortalPages')
+const AdminPages = () => import('../features/admin/pages/AdminPortalPages')
+const Applications = named(CandidatePages, 'Applications')
+const CandidateDashboard = named(CandidatePages, 'CandidateDashboard')
+const Interviews = named(CandidatePages, 'Interviews')
+const Notifications = named(CandidatePages, 'Notifications')
+const Profile = named(CandidatePages, 'Profile')
+const RecommendedJobs = named(CandidatePages, 'RecommendedJobs')
+const CandidateJobSearch = lazy(() => import('../features/candidate/pages/CandidateJobSearch').then((module) => ({ default: module.CandidateJobSearch })))
+const RecruiterApplications = named(RecruiterPages, 'RecruiterApplications')
+const RecruiterCandidateSearch = named(RecruiterPages, 'RecruiterCandidateSearch')
+const RecruiterCompanyProfile = named(RecruiterPages, 'RecruiterCompanyProfile')
+const RecruiterDashboard = named(RecruiterPages, 'RecruiterDashboard')
+const RecruiterInterviews = named(RecruiterPages, 'RecruiterInterviews')
+const RecruiterManageJobs = named(RecruiterPages, 'RecruiterManageJobs')
+const RecruiterNotifications = named(RecruiterPages, 'RecruiterNotifications')
+const RecruiterReports = named(RecruiterPages, 'RecruiterReports')
+const RecruiterShortlisted = named(RecruiterPages, 'RecruiterShortlisted')
+const RecruiterTalentPool = named(RecruiterPages, 'RecruiterTalentPool')
+const AdminApplications = named(AdminPages, 'AdminApplications')
+const AdminAuditLogs = named(AdminPages, 'AdminAuditLogs')
+const AdminDashboard = named(AdminPages, 'AdminDashboard')
+const AdminEntityManagement = named(AdminPages, 'AdminEntityManagement')
+const AdminInterviews = named(AdminPages, 'AdminInterviews')
+const AdminReports = named(AdminPages, 'AdminReports')
+const AdminSettings = named(AdminPages, 'AdminSettings')
+const AdminTalentPool = named(AdminPages, 'AdminTalentPool')
 
 export default function WorkspacePage({ path, notify }) {
   const { user } = useAuth()
@@ -24,11 +51,11 @@ export default function WorkspacePage({ path, notify }) {
   if (path === '/recruiter/company') return <RecruiterCompanyProfile notify={notify} />
   if (path === '/recruiter/notifications') return <RecruiterNotifications notify={notify} />
   if (path === '/recruiter/jobs') return <RecruiterManageJobs notify={notify} />
-  if (path === '/admin/dashboard') return <AdminDashboard user={user} />
-  if (path === '/admin/candidates') return <AdminEntityManagement type="candidates" />
-  if (path === '/admin/recruiters') return <AdminEntityManagement type="recruiters" />
-  if (path === '/admin/companies') return <AdminEntityManagement type="companies" />
-  if (path === '/admin/jobs') return <AdminEntityManagement type="jobs" />
+  if (path === '/admin/dashboard') return <AdminDashboard user={user} notify={notify} />
+  if (path === '/admin/candidates') return <AdminEntityManagement type="candidates" notify={notify} />
+  if (path === '/admin/recruiters') return <AdminEntityManagement type="recruiters" notify={notify} />
+  if (path === '/admin/companies') return <AdminEntityManagement type="companies" notify={notify} />
+  if (path === '/admin/jobs') return <AdminEntityManagement type="jobs" notify={notify} />
   if (path === '/admin/applications') return <AdminApplications />
   if (path === '/admin/interviews') return <AdminInterviews />
   if (path === '/admin/talent-pool') return <AdminTalentPool />

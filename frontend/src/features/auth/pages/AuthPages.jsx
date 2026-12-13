@@ -4,6 +4,7 @@ import { BriefcaseBusiness, Check, UserRound, Shield } from 'lucide-react'
 import { roleHome } from '../../../constants/routes'
 import { ROLES } from '../../../constants/roles'
 import { authService, demoAuthService, isDemoAuthEnabled, localAdminAuthService } from '../services/authService'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 export function AuthPage({
   mode,
@@ -159,10 +160,14 @@ export function AuthPage({
 export function Guard({
   user,
   loading = false,
+  authError = '',
+  retryAuth,
   role,
   children
 }) {
-  if (loading) return <main className="auth-page" aria-live="polite">Restoring your session…</main>;
+  const showLoading = useDelayedLoading(loading)
+  if (loading) return showLoading ? <main className="auth-page" aria-live="polite">Restoring your session…</main> : <main className="auth-page" aria-busy="true" />;
+  if (authError) return <main className="auth-page"><section className="auth-card"><h1>Connection issue</h1><p>{authError}</p><button className="button primary" type="button" onClick={retryAuth}>Retry</button></section></main>;
   if (!user) return <NavigateLogin />;
   if (user.role !== role) return <Navigate to={roleHome[user.role] || '/'} replace />;
   return children;

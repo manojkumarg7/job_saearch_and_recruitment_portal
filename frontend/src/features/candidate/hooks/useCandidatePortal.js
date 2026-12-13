@@ -8,6 +8,7 @@ import { interviewService } from '../../interviews/services/interviewService'
 import { jobService } from '../../jobs/services/jobService'
 import { mapJob } from '../../jobs/services/jobAdapter'
 import { mapNotification, notificationService } from '../../notifications/services/notificationService'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 const asTextStatus = (status = '') => status.split('_').map((word) => word ? word[0].toUpperCase() + word.slice(1) : '').join(' ')
 const mapApplication = (item) => {
@@ -43,6 +44,7 @@ export function useCandidatePortal() {
   const { user } = useAuth()
   const [state, setState] = useState(() => isDemoAuthEnabled ? readCandidatePortal(user) : emptyPortal(user))
   const [loading, setLoading] = useState(!isDemoAuthEnabled)
+  const showLoading = useDelayedLoading(loading)
   const [error, setError] = useState('')
   useEffect(() => {
     if (isDemoAuthEnabled || !user) return undefined
@@ -129,5 +131,5 @@ export function useCandidatePortal() {
     if (!isDemoAuthEnabled) await notificationService.markAllRead()
     update((current) => ({ ...current, notifications: current.notifications.map((item) => ({ ...item, read: true })) }))
   }
-  return { ...state, loading, error, update, toggleSaved, toggleLiked, markRecentlyViewed, applyToJob, saveProfile, markNotificationRead, markAllNotificationsRead }
+  return { ...state, loading: showLoading, error, update, toggleSaved, toggleLiked, markRecentlyViewed, applyToJob, saveProfile, markNotificationRead, markAllNotificationsRead }
 }

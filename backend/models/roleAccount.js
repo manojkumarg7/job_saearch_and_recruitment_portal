@@ -50,6 +50,7 @@ export function createRoleAccountModel(modelName, role) {
     ...(role === 'candidate' ? { candidateProfile: { type: candidateProfileSchema, default: () => ({}) } } : {}),
     ...(role === 'recruiter' ? { recruiterProfile: { type: recruiterProfileSchema, default: () => ({}) } } : {}),
   }, { timestamps: true, versionKey: false })
+  schema.index({ createdAt: -1 })
   schema.pre('save', async function hashPassword() {
     if (this.isModified('password')) this.password = await bcrypt.hash(this.password, 12)
   })

@@ -11,5 +11,6 @@ const interviewSchema = new mongoose.Schema({
   interviewerName: { type: String, trim: true, default: '' },
   status: { type: String, enum: ['scheduled', 'completed', 'cancelled'], default: 'scheduled', index: true },
 }, { timestamps: true, versionKey: false })
+interviewSchema.index({ createdAt: -1 })
 
 export default mongoose.models.Interview || mongoose.model('Interview', interviewSchema)

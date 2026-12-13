@@ -8,6 +8,7 @@ import { EmptyState } from '../../../components/common/EmptyState'
 import { isDemoAuthEnabled } from '../../auth/services/authService'
 import { jobService } from '../../jobs/services/jobService'
 import { mapJob } from '../../jobs/services/jobAdapter'
+import { useDelayedLoading } from '../../../hooks/useDelayedLoading'
 
 const experienceOptions = ['Fresher', '0–1 years', '1–3 years', '3–5 years', '5–10 years', '10+ years']
 const experienceFilterRange = (label) => {
@@ -45,6 +46,7 @@ export function CandidateJobSearch({ notify, savedOnly = false, likedOnly = fals
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [serverJobs, setServerJobs] = useState(null)
   const [searchLoading, setSearchLoading] = useState(false)
+  const showSearchLoading = useDelayedLoading(searchLoading)
   const [searchError, setSearchError] = useState('')
   const pageSize = 5
   useEffect(() => {
@@ -123,7 +125,7 @@ export function CandidateJobSearch({ notify, savedOnly = false, likedOnly = fals
       <FilterSection title="Skills"><input className="candidate-filter-input" value={skill} onChange={event => setSkill(event.target.value)} placeholder="e.g. React, Figma" /></FilterSection>
     </aside><section className="candidate-job-results"><div className="candidate-results-toolbar"><span>Showing <b>{filtered.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filtered.length)}</b> of <b>{filtered.length}</b> jobs</span><label>Sort by <ModernSelect value={sort} onChange={event => setSort(event.target.value)}><option value="relevance">Relevance</option><option value="newest">Newest</option><option value="salary">Salary</option><option value="popular">Most liked</option></ModernSelect></label></div>
       {filters.length > 0 && <div className="candidate-active-filters">{filters.map(([type, value, remove], index) => <button key={`${type}-${value}-${index}`} onClick={remove}>{type}: {value} <span>×</span></button>)}<button className="clear-filter-link" onClick={clearAll}>Clear all</button></div>}
-      {searchLoading ? <div className="candidate-job-card-list" role="status" aria-live="polite"><div className="panel candidate-results-loading"><span className="candidate-results-spinner" aria-hidden="true" />Loading jobs…</div></div> : searchError ? <div className="panel candidate-search-empty"><EmptyState title="Job search unavailable" body={searchError} /></div> : current.length ? <div className="candidate-job-card-list">{current.map(job => {
+      {showSearchLoading ? <div className="candidate-job-card-list" role="status" aria-live="polite"><div className="panel candidate-results-loading"><span className="candidate-results-spinner" aria-hidden="true" />Loading jobs…</div></div> : searchError ? <div className="panel candidate-search-empty"><EmptyState title="Job search unavailable" body={searchError} /></div> : current.length ? <div className="candidate-job-card-list">{current.map(job => {
         const isSaved = portal.savedJobIds.includes(String(job.id))
         const isLiked = portal.likedJobIds.includes(String(job.id))
         const isApplied = portal.applications.some(item => item.jobId === String(job.id))

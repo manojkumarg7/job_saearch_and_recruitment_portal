@@ -14,5 +14,6 @@ const applicationSchema = new mongoose.Schema({
 
 applicationSchema.index({ candidateId: 1, jobId: 1 }, { unique: true })
 applicationSchema.index({ recruiterId: 1, status: 1, appliedAt: -1 })
+applicationSchema.index({ status: 1, updatedAt: -1 })
 
 export default mongoose.models.Application || mongoose.model('Application', applicationSchema)

@@ -11,6 +11,47 @@ const apiClient = axios.create({
   timeout: 60000,
 })
 
+const responseCache = new Map()
+const inFlightGets = new Map()
+let cacheGeneration = 0
+
+const stableValue = (value) => {
+  if (Array.isArray(value)) return value.map(stableValue)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stableValue(value[key])]))
+  return value
+}
+
+export function clearApiGetCache() {
+  cacheGeneration += 1
+  responseCache.clear()
+  inFlightGets.clear()
+}
+
+/** Deduplicate and briefly cache GET requests between portal route changes. */
+export function cachedGet(url, config = {}, ttl = 60000) {
+  if (/\/auth\/(?:me|login|logout|register)(?:\/|$)/i.test(url)) return apiClient.get(url, config)
+  const generation = cacheGeneration
+  const key = `${generation}:${url}:${JSON.stringify(stableValue(config.params || {}))}`
+  const cached = responseCache.get(key)
+  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.response)
+  if (cached) responseCache.delete(key)
+  if (inFlightGets.has(key)) return inFlightGets.get(key)
+
+  const request = apiClient.get(url, config).then((response) => {
+    if (cacheGeneration === generation) {
+      responseCache.set(key, { response, expiresAt: Date.now() + ttl })
+      while (responseCache.size > 100) responseCache.delete(responseCache.keys().next().value)
+    }
+    inFlightGets.delete(key)
+    return response
+  }).catch((error) => {
+    inFlightGets.delete(key)
+    throw error
+  })
+  inFlightGets.set(key, request)
+  return request
+}
+
 let pendingRequests = 0
 export const hasPendingApiRequests = () => pendingRequests > 0
 const dispatchLoadingState = () => {
@@ -24,6 +65,7 @@ const finishTrackedRequest = (config) => {
 }
 
 apiClient.interceptors.request.use((config) => {
+  if (!['get', 'head', 'options'].includes(String(config.method || 'get').toLowerCase())) clearApiGetCache()
   // Keep sign-in feedback on the form itself; avoid a separate global loader
   // appearing over the authentication page while credentials are submitted.
   const isLoginRequest = /\/auth\/login(?:\/|$)/i.test(config.url || '')

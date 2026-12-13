@@ -32,9 +32,18 @@ export function AuthProvider({ children }) {
   const checkingUnauthorized = useRef(false)
   const [user, setUser] = useState(() => readLocalAdminSession() || (isDemoAuthEnabled ? readDemoSession() : null))
   const [loading, setLoading] = useState(() => !readLocalAdminSession() && !isDemoAuthEnabled)
+  const [sessionError, setSessionError] = useState('')
+  const [restoreAttempt, setRestoreAttempt] = useState(0)
+
+  const retrySession = useCallback(() => {
+    setSessionError('')
+    setLoading(true)
+    setRestoreAttempt((attempt) => attempt + 1)
+  }, [])
 
   const signIn = useCallback((account) => {
     authVersion.current += 1
+    setSessionError('')
     const role = roleNames[String(account.role).toLowerCase()] || account.role
     const next = { name: account.name || account.fullName || account.email, email: account.email, role, candidateProfile: account.candidateProfile, recruiterProfile: account.recruiterProfile, ...(account.authType ? { authType: account.authType } : {}) }
     if (account.authType === 'local-admin') sessionStorage.setItem(LOCAL_ADMIN_SESSION_KEY, JSON.stringify(next))
@@ -64,8 +73,15 @@ export function AuthProvider({ children }) {
         const localAdmin = readLocalAdminSession()
         if (active && authVersion.current === restoreVersion && localAdmin) { setUser(localAdmin); return }
         if (active && authVersion.current === restoreVersion && result?.user) signIn(result.user)
-      } catch {
-        if (active && authVersion.current === restoreVersion && !readLocalAdminSession()) setUser(null)
+      } catch (error) {
+        if (active && authVersion.current === restoreVersion && !readLocalAdminSession()) {
+          if (error.response?.status === 401) {
+            setUser(null)
+            setSessionError('')
+          } else {
+            setSessionError(error.userMessage || 'We could not verify your session. Check your connection and retry.')
+          }
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -93,8 +109,8 @@ export function AuthProvider({ children }) {
     window.addEventListener('artizent:unauthorized', handleUnauthorized)
     restoreSession()
     return () => { active = false; window.removeEventListener('artizent:unauthorized', handleUnauthorized) }
-  }, [signIn])
+  }, [signIn, restoreAttempt])
 
-  const value = useMemo(() => ({ user, loading, signIn, signOut, isAuthenticated: Boolean(user), role: user?.role || null }), [user, loading, signIn, signOut])
+  const value = useMemo(() => ({ user, loading, sessionError, retrySession, signIn, signOut, isAuthenticated: Boolean(user), role: user?.role || null }), [user, loading, sessionError, retrySession, signIn, signOut])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
